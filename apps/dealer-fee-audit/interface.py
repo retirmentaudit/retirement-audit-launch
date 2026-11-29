@@ -54,6 +54,7 @@ from engine import (
     quote_from_dict,
 )
 from fees import (
+    CAP_AS_OF,
     CATEGORY_LABELS,
     CATEGORY_PICKER,
     DOC_FEE_RULES,
@@ -761,6 +762,7 @@ def _paid_report(quote: QuoteInput, audit):
         )
         if rule.source:
             st.markdown(f"[State source]({rule.source})")
+        st.caption(CAP_AS_OF)
     if audit.implied_tax_rate is not None:
         st.caption(f"Tax lines equal {audit.implied_tax_rate}% of the vehicle price. Compare it to your state and local rate.")
     st.markdown("### Every line")
@@ -844,13 +846,13 @@ def _method():
         {
             "State": STATE_NAMES[code],
             "Type": "Limit" if rule.kind == "cap" else "Presumed reasonable",
-            "Amount": _money(rule.cap) + (f" or {int(rule.pct_cap * 100)}% of price if less" if rule.pct_cap else ""),
+            "Amount": _money(rule.cap_on()) + (f" or {int(rule.pct_cap * 100)}% of price if less" if rule.pct_cap else ""),
             "Source": rule.citation,
         }
         for code, rule in sorted(DOC_FEE_RULES.items(), key=lambda item: STATE_NAMES[item[0]])
     ]
     st.dataframe(pd.DataFrame(table), hide_index=True, width="stretch")
-    st.caption("All other states and DC: we found no state dollar limit.")
+    st.caption("All other states and DC: we found no state dollar limit. " + CAP_AS_OF)
     st.markdown("### Sources")
     for label, url in SOURCES:
         st.markdown(f"- [{label}]({url})")

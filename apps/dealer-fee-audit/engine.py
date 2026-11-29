@@ -10,7 +10,9 @@ import re
 from dataclasses import asdict, dataclass, field
 
 from fees import (
+    CAP_AS_OF,
     CA_NO_BENEFIT_PATTERNS,
+    RULES_DATE,
     CAT_ADDON,
     CAT_DEST,
     CAT_DISCOUNT,
@@ -176,12 +178,13 @@ def judge_line(item: LineItem, quote: QuoteInput, doc_fee_seen: float) -> LineRe
             detail = (
                 f"{rule.note} Source: {rule.citation}. Limits change, often each January, and can depend on how "
                 "the dealer files paperwork. Ask the dealer to show the fee is within the current limit, or to lower it. "
-                "If you think a dealer overcharged, your state attorney general or dealer licensing board takes complaints."
+                "If you think a dealer overcharged, your state attorney general or dealer licensing board takes complaints. "
+                + CAP_AS_OF
             ).strip()
         elif rule.kind == "presumed" and limit is not None and total > limit + 0.005:
             verdict = V_HIGH
             headline = f"Above the ${limit:,.0f} amount {state} presumes reasonable"
-            detail = f"{rule.note} Source: {rule.citation}. Ask whether the dealer filed for the higher amount."
+            detail = f"{rule.note} Source: {rule.citation}. Ask whether the dealer filed for the higher amount. {CAP_AS_OF}"
         else:
             verdict = V_EXPECTED if rule.kind in ("cap", "presumed") else V_VERIFY
             if rule.kind == "none":
@@ -189,7 +192,7 @@ def judge_line(item: LineItem, quote: QuoteInput, doc_fee_seen: float) -> LineRe
                 detail = rule.note
             else:
                 headline = f"Within the {state} limit we found"
-                detail = f"{rule.note} Source: {rule.citation}.".strip()
+                detail = f"{rule.note} Source: {rule.citation}. {CAP_AS_OF}".strip()
     elif category == CAT_DEST:
         if quote.condition == "used":
             verdict, removable = V_ASK, amount
@@ -339,7 +342,7 @@ def counter_offer_text(quote: QuoteInput, audit: QuoteAudit) -> str:
         for line in over:
             lines.append(
                 f"The {line.label.lower()} of ${line.amount:,.2f} looks higher than the limit I found for my state "
-                f"(${audit.doc_fee_limit:,.2f}). Could you confirm the current limit or adjust it?"
+                f"(${audit.doc_fee_limit:,.2f} as of {RULES_DATE}). Could you confirm the current limit with your state attorney general or DMV, or adjust it?"
             )
         lines.append("")
     if high:
