@@ -44,6 +44,18 @@ def test_footer_and_results_screens_render_disclaimers():
     assert run.rstrip().endswith("_footer()")
 
 
+def test_federal_cars_rule_is_not_treated_as_in_effect():
+    chunks = []
+    for path in APP_DIR.rglob("*"):
+        if "tests" in path.parts or path.suffix not in {".py", ".md"}:
+            continue
+        chunks.append(path.read_text(encoding="utf-8"))
+    text = "\n".join(chunks)
+    assert "CARS Rule" not in text
+    assert "Combating Auto Retail Scams" not in text
+    assert "California CARS Act" in text
+
+
 def test_marketing_copy_avoids_risky_claims():
     marketing = " ".join(
         [copy_text.HEADLINE, copy_text.TAGLINE, copy_text.ALT_TAGLINE, *copy_text.BULLETS, copy_text.CTA]

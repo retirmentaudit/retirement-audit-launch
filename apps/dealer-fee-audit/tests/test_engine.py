@@ -1,5 +1,7 @@
 """Quote analysis rules. No network."""
 
+from datetime import date
+
 import pytest
 
 from engine import (
@@ -68,7 +70,16 @@ def test_percentage_caps_use_the_lesser_amount():
     assert doc_fee_rule("MI").limit_for(30_000) == 280
     assert doc_fee_rule("MI").limit_for(4_000) == 200
     assert doc_fee_rule("MN").limit_for(2_000) == 200
-    assert doc_fee_rule("OH").limit_for(50_000) == 398
+    ohio = doc_fee_rule("OH")
+    assert ohio.limit_for(50_000, on=date(2026, 12, 31)) == 398
+    assert ohio.limit_for(50_000, on=date(2027, 1, 1)) == 412
+    assert ohio.limit_for(3_000, on=date(2027, 6, 1)) == 300
+    assert "advertised price" in doc_fee_rule("IN").note
+    assert doc_fee_rule("IN").cap == 261.72
+    louisiana = doc_fee_rule("LA")
+    assert louisiana.cap == 436
+    assert "$425" in louisiana.note
+    assert "2027" not in louisiana.note
 
 
 def test_doc_fee_over_cap_is_flagged_with_the_excess_only():

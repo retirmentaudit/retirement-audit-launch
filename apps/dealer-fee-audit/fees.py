@@ -9,8 +9,12 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import date
 
 RULES_DATE = "November 27, 2026"
+CAP_AS_OF = (
+    f"As of {RULES_DATE}. Confirm the current amount with your state attorney general or DMV."
+)
 
 STATE_CHOICES: tuple[tuple[str, str], ...] = (
     ("Alabama", "AL"),
@@ -104,11 +108,25 @@ class DocFeeRule:
     note: str = ""
     citation: str = ""
     source: str = ""
+    later_caps: tuple[tuple[date, float], ...] = ()
 
-    def limit_for(self, vehicle_price: float) -> float | None:
-        if self.kind == "none" or self.cap is None:
+    def cap_on(self, on: date | None = None) -> float | None:
+        """Dollar amount in effect on `on` (today when omitted)."""
+        if self.cap is None:
             return None
-        limit = float(self.cap)
+        today = on or date.today()
+        amount = float(self.cap)
+        for start, value in self.later_caps:
+            if today >= start:
+                amount = float(value)
+        return amount
+
+    def limit_for(self, vehicle_price: float, on: date | None = None) -> float | None:
+        if self.kind == "none":
+            return None
+        limit = self.cap_on(on)
+        if limit is None:
+            return None
         if self.pct_cap is not None and vehicle_price > 0:
             limit = min(limit, round(vehicle_price * self.pct_cap, 2))
         return limit
@@ -123,12 +141,14 @@ _RULES = (
     DocFeeRule("IL", "cap", 377.63, None, "Adjusted each year for inflation. The 2026 figure is the one published for dealers.",
                "815 ILCS 375/11.1", "https://www.ilga.gov/legislation/ilcs/fulltext.asp?DocName=081503750K11.1"),
     DocFeeRule("IN", "cap", 261.72, None,
-               "The Secretary of State will not take enforcement action at or below this amount (as of July 1, 2026).",
+               "As of July 1, 2026, the Secretary of State says it will not take enforcement action at or below $261.72. The fee must be included in the advertised price.",
                "Ind. Code § 9-32-13-7(b); Auto Dealer Services memo, July 1, 2026", "https://www.in.gov/sos/dealer/files/Doc-Fees-in-2026.pdf"),
     DocFeeRule("IA", "cap", 180, None, "Must be included in advertised prices.",
                "Iowa Code § 322.19A", "https://www.legis.iowa.gov/docs/code/2026/322.19A.pdf"),
-    DocFeeRule("LA", "cap", 436, None, "Adjusted each calendar year.",
-               "La. R.S. 6:969.18; Louisiana Motor Vehicle Commission Bulletin B-2026-001", "https://lmvc.la.gov/"),
+    DocFeeRule("LA", "cap", 436, None,
+               "Calendar year 2026 maximum is $436. The statute's base is $425, adjusted each year for CPI starting in 2026. As of LMVC Bulletin B-2026-001 (Jan. 16, 2026).",
+               "La. R.S. 6:969.18; Louisiana Motor Vehicle Commission Bulletin B-2026-001",
+               "https://www.lmvc.la.gov/wp-content/uploads/2026/01/Bulletin-2026-001-Maximum-Documentary-Fee-for-2026-Calendar-Year.pdf"),
     DocFeeRule("MD", "cap", 800, None, "Must be shown on the contract as not required by law.",
                "Md. Code, Transportation § 15-311.1", "https://mgaleg.maryland.gov/"),
     DocFeeRule("MI", "cap", 280, 0.05, "The lesser of $280 or 5% of the cash price.",
@@ -142,8 +162,10 @@ _RULES = (
     DocFeeRule("NY", "cap", 175, None,
                "Optional dealer fee for title/registration processing. It is not a DMV fee; $5 more is allowed for special plates.",
                "15 NYCRR § 78.19", "https://www.law.cornell.edu/regulations/new-york/15-NYCRR-78.19"),
-    DocFeeRule("OH", "cap", 398, 0.10, "The lesser of $398 (2026) or 10% of the price.",
-               "Ohio Rev. Code § 4517.261", "https://autodealers.ohio.gov/resources-for-dealers/resources/documentary-service-charge"),
+    DocFeeRule("OH", "cap", 398, 0.10,
+               "The lesser of the BMV maximum or 10% of the price. The maximum is $398 from Jan. 1 through Dec. 31, 2026, and $412 from Jan. 1 through Dec. 31, 2027.",
+               "Ohio Rev. Code § 4517.261", "https://autodealers.ohio.gov/resources-for-dealers/resources/documentary-service-charge",
+               later_caps=((date(2027, 1, 1), 412),)),
     DocFeeRule("OR", "cap", 250, None, "$250 if the dealer registers electronically, $200 if not.",
                "ORS 822.043", "https://oregon.public.law/statutes/ors_822.043"),
     DocFeeRule("PA", "cap", 490, None, "$490 if the dealer registers online, $409 if titlework is done manually (2026).",
