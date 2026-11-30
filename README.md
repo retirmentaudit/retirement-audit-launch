@@ -118,3 +118,11 @@ Sister calculator in [`apps/loan-plan-audit/`](apps/loan-plan-audit/). Its Strea
 ## Dealer Fee Check
 
 Quote checker in [`apps/dealer-fee-audit/`](apps/dealer-fee-audit/). Its Streamlit entry is `apps/dealer-fee-audit/app.py`. Public URL: https://dealerfeecheck.streamlit.app. Secrets (`STRIPE_PRICE_ID_DEALERFEE`, `DEALERFEE_UNLOCK_RECORD_TOKEN`) and the migration are documented in that folder's README.
+
+## Debt Payoff Planner
+
+Payoff worksheet in [`apps/debt-payoff-planner/`](apps/debt-payoff-planner/). Its Streamlit entry is `apps/debt-payoff-planner/app.py`. It compares minimum, avalanche, and snowball paths on balances you type. The full schedule is a one-time **$12**. Secrets (`STRIPE_PRICE_ID_PAYOFF`, `PAYOFF_UNLOCK_RECORD_TOKEN`) and the migration are documented in that folder's README. Not deployed.
+
+## Rent or Buy Check
+
+Housing worksheet in [`apps/rent-or-buy/`](apps/rent-or-buy/). Its Streamlit entry is `apps/rent-or-buy/app.py`. It compares renting and buying from assumptions you type and does not recommend either. The year-by-year check is a one-time **$19**. Secrets (`STRIPE_PRICE_ID_RENTORBUY`, `RENTORBUY_UNLOCK_RECORD_TOKEN`) and the migration are documented in that folder's README. Not deployed.
