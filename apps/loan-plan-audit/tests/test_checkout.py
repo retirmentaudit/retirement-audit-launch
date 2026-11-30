@@ -5,10 +5,12 @@ import pytest
 from checkout import (
     PRICE_SETUP_ERROR,
     PRODUCT,
+    PUBLIC_APP_URL,
     PriceNotConfigured,
     checkout_block_reason,
     fulfillment_decision,
     onetime_checkout_params,
+    resolve_checkout_base,
 )
 
 NOW = "2026-11-27T00:00:00+00:00"
@@ -55,6 +57,18 @@ def test_checkout_is_one_time_and_names_the_secret_when_missing():
     with pytest.raises(PriceNotConfigured, match="STRIPE_PRICE_ID_LOANAUDIT"):
         onetime_checkout_params("user-1", "a@example.com", "", "https://loan.example", state="TX")
     assert "does not create Stripe products or prices" in PRICE_SETUP_ERROR
+
+
+def test_checkout_return_urls_reject_the_placeholder_host():
+    placeholder = "https://your-streamlit-app-url.streamlit.app/"
+    assert resolve_checkout_base(placeholder) == PUBLIC_APP_URL
+    assert resolve_checkout_base("") == PUBLIC_APP_URL
+    assert resolve_checkout_base("http://loanplanaudit.streamlit.app") == PUBLIC_APP_URL
+    params = onetime_checkout_params("user-1", "a@example.com", "price_loan", placeholder, state="TX")
+    assert params["success_url"].startswith(PUBLIC_APP_URL + "?checkout=success")
+    assert params["cancel_url"] == PUBLIC_APP_URL + "?checkout=cancel"
+    assert "your-streamlit-app-url" not in params["success_url"]
+    assert "your-streamlit-app-url" not in params["cancel_url"]
 
 
 def test_fulfillment_writes_an_unlock_row_for_this_product_only():

@@ -11,10 +11,11 @@ if str(ROOT) not in sys.path:
 
 import streamlit as st
 
+from checkout import resolve_checkout_base
 from demo import DEMO_UNLOCK_TOKEN, FakeSupabase, demo_active, read_secret, use_fake_supabase
 from interface import Ctx, run
 
-st.set_page_config(page_title="Student Loan Plan Picker", page_icon="🧮", layout="wide")
+st.set_page_config(page_title="Student Loan Plan Picker", page_icon="🧮", layout="centered")
 
 REQUIRED = ("SUPABASE_URL", "SUPABASE_KEY", "STRIPE_SECRET_KEY", "APP_URL")
 
@@ -28,7 +29,7 @@ if _missing:
     st.error("Missing required secrets in secrets.toml: " + ", ".join(_missing))
     st.stop()
 
-APP_URL = str(read_secret(_secrets, "APP_URL")).rstrip("/")
+APP_URL = resolve_checkout_base(str(read_secret(_secrets, "APP_URL")))
 STRIPE_SECRET_KEY = read_secret(_secrets, "STRIPE_SECRET_KEY")
 SUPABASE_URL = read_secret(_secrets, "SUPABASE_URL")
 PRICE_ID = read_secret(_secrets, "STRIPE_PRICE_ID_LOANAUDIT")

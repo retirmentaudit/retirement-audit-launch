@@ -121,6 +121,25 @@ def test_save_is_not_offered_and_the_footer_names_the_check_date():
     assert "enroll in save" not in interface.lower()
 
 
+def test_conversion_copy_is_plain_and_does_not_promise_an_outcome():
+    from copy_text import CHECKOUT_BUTTON, CTA, LANDING_HEADLINE, OFFER_PRICE, PRIVACY_LINE, WHO_FOR
+
+    interface = (ROOT / "interface.py").read_text(encoding="utf-8")
+    assert LANDING_HEADLINE == "Compare your student loan payments"
+    assert "federal student loans" in WHO_FOR
+    assert CTA == "See my free estimate"
+    assert CHECKOUT_BUTTON == "Get the full report for $9"
+    assert "7-day refund" in OFFER_PRICE
+    assert "$9" in OFFER_PRICE
+    assert "Social Security number" in PRIVACY_LINE
+    assert "Step {step} of 3" not in interface
+    assert "CTA" in interface
+    assert "CHECKOUT_BUTTON" in interface
+    joined = " ".join((LANDING_HEADLINE, WHO_FOR, CTA, CHECKOUT_BUTTON, OFFER_PRICE, PRIVACY_LINE)).lower()
+    for phrase in ("debt relief", "forgiveness guaranteed", "act now", "only a few", "spots left", "guaranteed"):
+        assert phrase not in joined
+
+
 def test_inputs_do_not_ask_for_credentials_and_source_stays_clean():
     labels = " ".join(INPUT_LABELS).lower()
     assert "social security" not in labels

@@ -36,22 +36,33 @@ AI_LINE = "General info only. I can't tell you which plan to choose."
 LOWEST_TOTAL_CAPTION = "Lowest estimated total cost in this scenario"
 
 HEADLINE = "Student Loan Plan Picker"
-QUIET_LINE = "Educational estimates only, not financial or legal advice."
+LANDING_HEADLINE = "Compare your student loan payments"
+WHO_FOR = "For people with federal student loans who want the monthly math in one place."
+QUIET_LINE = "Educational estimates only, not financial or legal advice. Not a government site."
 BRAND_KICKER = "STUDENT LOAN PLAN PICKER"
 PUBLIC_URL = "https://loanplanaudit.streamlit.app"
-TAGLINE = "The plans that fit your disbursement date, with the math beside them."
+TAGLINE = WHO_FOR
 ALT_TAGLINE = "Your loans. Every plan. Zero guesswork."
 
 BULLETS = (
-    "See the first-year estimated payment for each plan that fits the loans you enter.",
-    "Compare the math side by side in about a minute.",
+    "Enter a balance, a rate, and your income. No account for the free estimate.",
+    "See the first-year estimated payment for each plan side by side.",
     "The full report is a one-time $9 software purchase where it is offered. No subscription.",
 )
 
-CTA = "Run my numbers (free)"
-UNLOCK_BUTTON = "Unlock the full report — $9"
-CHECKOUT_BUTTON = "Continue to $9 checkout"
+CTA = "See my free estimate"
+UNLOCK_BUTTON = "Get the full report for $9"
+CHECKOUT_BUTTON = "Get the full report for $9"
 TERMS_CHECKBOX = "I agree to the Terms of Service."
+PRIVACY_LINE = "No Social Security number, FSA ID, or servicer password. The free estimate stays in this session."
+OFFER_LEAD = "The free page shows the first-year estimated payment for each plan in this estimate."
+OFFER_ITEMS = (
+    "Lifetime totals, interest, and an estimated tax line",
+    "A payoff timeline and what-if sliders",
+    "A PDF and a share card",
+    "Saved scenarios on your account",
+)
+OFFER_PRICE = "One-time $9. No subscription. 7-day refund on request."
 
 RULES_BANNER = (
     f"{RULES_CHECKED_LINE}. Confirm with your servicer and StudentAid.gov before acting."
@@ -141,7 +152,7 @@ INPUT_LABELS = (
     "Months already credited toward PSLF",
     "Months already credited toward an IDR count",
     "First loan after July 1, 2014?",
-    "AGI",
+    "Adjusted gross income",
     "Filing status",
     "Spouse AGI",
     "Dependents claimed",
