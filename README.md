@@ -118,3 +118,11 @@ Sister calculator in [`apps/loan-plan-audit/`](apps/loan-plan-audit/). Its Strea
 ## Dealer Fee Check
 
 Quote checker in [`apps/dealer-fee-audit/`](apps/dealer-fee-audit/). Its Streamlit entry is `apps/dealer-fee-audit/app.py`. Public URL: https://dealerfeecheck.streamlit.app. Secrets (`STRIPE_PRICE_ID_DEALERFEE`, `DEALERFEE_UNLOCK_RECORD_TOKEN`) and the migration are documented in that folder's README.
+
+## Job Offer Check
+
+Offer worksheet in [`apps/job-offer-check/`](apps/job-offer-check/). Its Streamlit entry is `apps/job-offer-check/app.py`. It adds salary, bonus, retirement match, health premium, and commute from numbers you type and does not estimate income tax. The year-by-year report is a one-time **$19**. Secrets (`STRIPE_PRICE_ID_JOBOFFER`, `JOBOFFER_UNLOCK_RECORD_TOKEN`) and the migration are documented in that folder's README. Not deployed.
+
+## Freelance Rate Check
+
+Rate worksheet in [`apps/freelance-rate-check/`](apps/freelance-rate-check/). Its Streamlit entry is `apps/freelance-rate-check/app.py`. It turns a salary into an hourly rate using the 2026 FICA shares and a set-aside percent you type. It is not a tax return. The breakdown is a one-time **$15**. Secrets (`STRIPE_PRICE_ID_FREELANCE`, `FREELANCE_UNLOCK_RECORD_TOKEN`) and the migration are documented in that folder's README. Not deployed.
