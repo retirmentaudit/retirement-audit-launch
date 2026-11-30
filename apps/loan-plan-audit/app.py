@@ -2,12 +2,51 @@
 
 from __future__ import annotations
 
+import importlib.util
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+
+def _loan_app_dir() -> Path:
+    """Directory that holds this app's checkout.py.
+
+    Streamlit Cloud runs the entry file with the repo as the working directory.
+    A bare ``import checkout`` can then miss this folder, or load the dealer
+    app's checkout.py, which does not define resolve_checkout_base.
+    """
+    here = Path(__file__).resolve()
+    candidates = (
+        here.parent,
+        Path.cwd() / "apps" / "loan-plan-audit",
+        here.parent / "apps" / "loan-plan-audit",
+    )
+    for candidate in candidates:
+        folder = candidate.resolve()
+        if (folder / "checkout.py").is_file() and (folder / "interface.py").is_file():
+            return folder
+    return here.parent
+
+
+def _install_loan_imports() -> Path:
+    app_dir = _loan_app_dir()
+    app_dir_str = str(app_dir)
+    sys.path[:] = [entry for entry in sys.path if entry != app_dir_str]
+    sys.path.insert(0, app_dir_str)
+    checkout_path = app_dir / "checkout.py"
+    loaded = sys.modules.get("checkout")
+    loaded_file = getattr(loaded, "__file__", None) if loaded is not None else None
+    if loaded_file and Path(loaded_file).resolve() == checkout_path:
+        return app_dir
+    spec = importlib.util.spec_from_file_location("checkout", checkout_path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Could not load {checkout_path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["checkout"] = module
+    spec.loader.exec_module(module)
+    return app_dir
+
+
+_install_loan_imports()
 
 import streamlit as st
 
