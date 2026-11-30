@@ -17,6 +17,8 @@ PRODUCT = "loan_plan_audit"
 PRICE_SECRET = "STRIPE_PRICE_ID_LOANAUDIT"
 UNLOCK_TOKEN_SECRET = "UNLOCK_RECORD_TOKEN"
 PRICE_DOLLARS = 9
+PUBLIC_APP_URL = "https://loanplanaudit.streamlit.app"
+_PLACEHOLDER_APP_URL = "your-streamlit-app-url"
 
 PRICE_SETUP_ERROR = (
     "Setup needed: STRIPE_PRICE_ID_LOANAUDIT is missing. "
@@ -62,6 +64,19 @@ def checkout_block_reason(*, state: str | None, agreed_to_terms: bool, price_id:
     return None
 
 
+def resolve_checkout_base(app_url: str | None) -> str:
+    """Return URL Stripe should send the buyer back to.
+
+    A missing URL, a non-https URL, or the old placeholder host is replaced
+    with the live app. Stripe will not complete a return trip to a placeholder.
+    """
+    raw = (app_url or "").strip().rstrip("/")
+    lowered = raw.lower()
+    if not lowered.startswith("https://") or _PLACEHOLDER_APP_URL in lowered:
+        return PUBLIC_APP_URL
+    return raw
+
+
 def onetime_checkout_params(
     user_id: str,
     email: str | None,
@@ -81,7 +96,7 @@ def onetime_checkout_params(
         raise PriceNotConfigured(PRICE_SETUP_ERROR)
     if state is not None and residence_gate(state) != "ok":
         raise ValueError("Checkout is not available for this state of residence.")
-    base = app_url.rstrip("/")
+    base = resolve_checkout_base(app_url)
     params = {
         "mode": "payment",
         "line_items": [{"price": price_id, "quantity": 1}],

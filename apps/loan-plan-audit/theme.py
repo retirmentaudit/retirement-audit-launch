@@ -42,10 +42,24 @@ label, .stRadio label, .stCheckbox label {
 .hero h1, .hero p, .hero li { color: #F7F5F0 !important; -webkit-text-fill-color: #F7F5F0 !important; }
 .hero h1 {
   font-family: "Space Grotesk", Inter, sans-serif;
-  font-size: 3.1rem;
-  line-height: 1.02;
+  font-size: 2.4rem;
+  line-height: 1.05;
   margin: 0 0 8px 0;
 }
+@media (max-width: 640px) {
+  .hero { padding: 22px 18px; border-radius: 18px; }
+  .hero h1 { font-size: 1.85rem; }
+  .tagline { font-size: 1.05rem; }
+}
+table.preview { width: 100%; border-collapse: collapse; margin: 4px 0 8px 0; }
+table.preview th, table.preview td {
+  text-align: left;
+  padding: 10px 4px;
+  border-bottom: 1px solid #E4DFD4;
+  color: #0B1F3A !important;
+  -webkit-text-fill-color: #0B1F3A !important;
+}
+table.preview td:last-child, table.preview th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .tagline { font-size: 1.35rem; margin: 0 0 8px 0; }
 .alt-tag { color: #2BD9A0 !important; -webkit-text-fill-color: #2BD9A0 !important; font-weight: 600; }
 [data-testid="stMarkdownContainer"] p.quiet-line,

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html as html_lib
 import re
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timezone
@@ -21,19 +22,23 @@ from checkout import (
 from copy_text import (
     AI_INSTRUCTIONS,
     AI_LINE,
-    ALT_TAGLINE,
     BULLETS,
     CHECKOUT_BUTTON,
     CHECKOUT_DISCLAIMER,
     CTA,
-    HEADLINE,
+    LANDING_HEADLINE,
     LANDING_STRIP,
     LINKS,
     LOWEST_TOTAL_CAPTION,
     METHOD_PARAGRAPHS,
     METHOD_UNCERTAIN,
+    OFFER_ITEMS,
+    OFFER_LEAD,
+    OFFER_PRICE,
+    PRIVACY_LINE,
     PUBLIC_URL,
     QUIET_LINE,
+    WHO_FOR,
     RESULTS_DISCLAIMER,
     RULES_BANNER,
     RULES_CHECKED_LINE,
@@ -41,9 +46,7 @@ from copy_text import (
     SERVICER_QUESTIONS,
     SHORT_DISCLAIMER,
     SOURCES,
-    TAGLINE,
     TERMS_CHECKBOX,
-    UNLOCK_BUTTON,
     privacy_markdown,
     terms_markdown,
 )
@@ -631,7 +634,7 @@ def _seed_scenarios(ctx: Ctx):
 
 def _sidebar(ctx: Ctx):
     st.sidebar.markdown("**Student Loan Plan Picker**")
-    st.sidebar.caption("An independent calculator")
+    st.sidebar.caption("An independent calculator. Not a government site.")
     st.sidebar.radio("Menu", NAV_ITEMS, key="nav")
     if st.session_state.get("user_logged_in"):
         st.sidebar.caption(st.session_state.get("user_email") or "Signed in")
@@ -667,25 +670,25 @@ def _delete_my_data(ctx: Ctx):
 
 
 def _landing():
-    bullets = "".join(f"<li>{item}</li>" for item in BULLETS)
     st.markdown(
-        f"<div class='hero'><h1>{HEADLINE}</h1>"
-        f"<p class='tagline'>{TAGLINE}</p>"
-        f"<p class='alt-tag'>{ALT_TAGLINE}</p>"
-        f"<ul>{bullets}</ul></div>",
+        f"<div class='hero'><h1>{LANDING_HEADLINE}</h1>"
+        f"<p class='tagline'>{WHO_FOR}</p></div>",
         unsafe_allow_html=True,
     )
-    st.markdown(f"<p class='quiet-line'>{QUIET_LINE}</p>", unsafe_allow_html=True)
     if st.button(CTA, type="primary"):
         st.session_state.show_results = False
         st.session_state.wizard_step = 1
         _go("Run the numbers")
         st.rerun()
+    st.markdown(f"<p class='quiet-line'>{QUIET_LINE}</p>", unsafe_allow_html=True)
+    st.caption(PRIVACY_LINE)
+    bullets = "".join(f"<li>{item}</li>" for item in BULLETS)
+    st.markdown(f"<ul>{bullets}</ul>", unsafe_allow_html=True)
 
 
 def _loan_editor():
     st.markdown("### Loans")
-    st.caption("About a minute for the whole form. Do not enter a Social Security number, an FSA ID, or a servicer password.")
+    st.caption(PRIVACY_LINE)
     remove_at = None
     for index in range(len(st.session_state.loans)):
         _prime(f"loan_balance_{index}", 0.0)
@@ -694,13 +697,10 @@ def _loan_editor():
         _prime(f"loan_when_{index}", "Before July 1, 2026")
         _prime(f"loan_parent_{index}", False)
         st.markdown(f"**Loan {index + 1}**")
-        left, right = st.columns(2)
-        with left:
-            st.number_input("Balance", min_value=0.0, step=1000.0, key=f"loan_balance_{index}", persist_state="session")
-            st.selectbox("Loan type", LOAN_TYPES, key=f"loan_type_{index}", persist_state="session")
-        with right:
-            st.number_input("Interest rate (%)", min_value=0.0, max_value=20.0, step=0.1, key=f"loan_rate_{index}", persist_state="session")
-            st.selectbox(
+        st.number_input("Balance", min_value=0.0, step=1000.0, key=f"loan_balance_{index}", persist_state="session")
+        st.number_input("Interest rate (%)", min_value=0.0, max_value=20.0, step=0.1, key=f"loan_rate_{index}", persist_state="session")
+        st.selectbox("Loan type", LOAN_TYPES, key=f"loan_type_{index}", persist_state="session")
+        st.selectbox(
                 "First disbursement date",
                 WHEN_LABELS,
                 key=f"loan_when_{index}",
@@ -723,6 +723,9 @@ def _loan_editor():
         st.session_state[f"loan_when_{index}"] = "Before July 1, 2026"
         st.session_state[f"loan_parent_{index}"] = False
         st.rerun()
+
+
+def _loan_extras():
     for key in ("pslf_credited", "idr_credited", "new_borrower"):
         _prime(key)
     st.number_input("Months already credited toward PSLF", min_value=0, max_value=600, step=1, key="pslf_credited", persist_state="session")
@@ -765,16 +768,18 @@ def _remove_loan(index: int):
     st.session_state["saved_inputs"] = saved
 
 
-def _household():
-    st.markdown("### Household")
-    for key in ("agi", "filing", "spouse_agi", "dependents", "family_size", "residence", "federal_tax", "state_tax"):
+def _essentials():
+    for key in ("agi", "residence"):
         _prime(key)
-    st.number_input("AGI", min_value=0.0, step=1000.0, key="agi", help="Line 11 of Form 1040, from your most recent return.", persist_state="session")
-    st.selectbox("Filing status", FILING_LABELS, key="filing", persist_state="session")
-    if st.session_state.get("filing") == "Married filing jointly":
-        st.number_input("Spouse AGI", min_value=0.0, step=1000.0, key="spouse_agi", persist_state="session")
-    st.number_input("Dependents claimed", min_value=0, max_value=15, step=1, key="dependents", help="Used in the RAP estimate.", persist_state="session")
-    st.number_input("Family size", min_value=1, max_value=15, step=1, key="family_size", help="Used for the poverty guideline in the IBR estimate.", persist_state="session")
+    st.markdown("### Income and state")
+    st.number_input(
+        "Adjusted gross income",
+        min_value=0.0,
+        step=1000.0,
+        key="agi",
+        help="Line 11 of Form 1040. A rough figure is enough for this estimate.",
+        persist_state="session",
+    )
     codes = [""] + [code for _name, code in STATE_CHOICES]
     st.selectbox(
         "State of residence",
@@ -783,12 +788,21 @@ def _household():
         key="residence",
         persist_state="session",
     )
+
+
+def _household():
+    for key in ("filing", "spouse_agi", "dependents", "family_size", "federal_tax", "state_tax"):
+        _prime(key)
+    st.selectbox("Filing status", FILING_LABELS, key="filing", persist_state="session")
+    if st.session_state.get("filing") == "Married filing jointly":
+        st.number_input("Spouse AGI", min_value=0.0, step=1000.0, key="spouse_agi", persist_state="session")
+    st.number_input("Dependents claimed", min_value=0, max_value=15, step=1, key="dependents", help="Used in the RAP estimate.", persist_state="session")
+    st.number_input("Family size", min_value=1, max_value=15, step=1, key="family_size", help="Used for the poverty guideline in the IBR estimate.", persist_state="session")
     st.number_input("Federal tax rate on a discharged balance (%)", min_value=0.0, max_value=50.0, step=1.0, key="federal_tax", persist_state="session")
     st.number_input("State tax rate on a discharged balance (%)", min_value=0.0, max_value=15.0, step=0.5, key="state_tax", persist_state="session")
 
 
 def _career():
-    st.markdown("### Career")
     for key in ("pslf_job", "raise_pct", "inflation_pct", "autopay"):
         _prime(key)
     st.selectbox("Works full time for a government or 501(c)(3) employer?", YES_NO, key="pslf_job", persist_state="session")
@@ -798,35 +812,23 @@ def _career():
 
 
 def _wizard():
-    step = int(st.session_state.wizard_step)
-    st.caption(f"Step {step} of 3")
-    if step == 1:
-        _loan_editor()
-    elif step == 2:
+    _loan_editor()
+    _essentials()
+    with st.expander("Add detail (optional)"):
+        st.caption("Filing status, family size, public service, and tax rates. Defaults are fine for a first look.")
+        _loan_extras()
         _household()
-    else:
         _career()
     _snapshot_inputs()
-    back, forward = st.columns(2)
-    with back:
-        if step > 1 and st.button("Back"):
-            _snapshot_inputs()
-            st.session_state.wizard_step = step - 1
+    if st.button(CTA, type="primary"):
+        _snapshot_inputs()
+        errors = validate_scenario(_scenario_from_widgets())
+        if errors:
+            for error in errors:
+                st.error(error)
+        else:
+            st.session_state.show_results = True
             st.rerun()
-    with forward:
-        if step < 3 and st.button("Next", type="primary"):
-            _snapshot_inputs()
-            st.session_state.wizard_step = step + 1
-            st.rerun()
-        if step == 3 and st.button("See my free results", type="primary"):
-            _snapshot_inputs()
-            errors = validate_scenario(_scenario_from_widgets())
-            if errors:
-                for error in errors:
-                    st.error(error)
-            else:
-                st.session_state.show_results = True
-                st.rerun()
 
 
 def _links():
@@ -836,11 +838,29 @@ def _links():
 
 
 def _chips(plans):
-    html = []
+    chips = []
     for plan in plans:
         chip = " · ".join(plan.chips) if plan.chips else ""
-        html.append(f"<span class='chip'><b>{plan.label}</b> · {chip}</span>")
-    st.markdown("".join(html), unsafe_allow_html=True)
+        chips.append(f"<span class='chip'><b>{html_lib.escape(plan.label)}</b> · {html_lib.escape(chip)}</span>")
+    st.markdown("".join(chips), unsafe_allow_html=True)
+
+
+def _monthly_preview(plans):
+    eligible = [plan for plan in plans if plan.eligible and plan.first_year_monthly is not None]
+    eligible.sort(key=lambda plan: (plan.first_year_monthly, plan.label))
+    st.markdown("### Plans in this estimate")
+    if not eligible:
+        st.caption("None of these plans have a monthly figure for the numbers you entered.")
+        return
+    rows = "".join(
+        f"<tr><td>{html_lib.escape(plan.label)}</td><td>{_money(plan.first_year_monthly)}/mo</td></tr>"
+        for plan in eligible
+    )
+    st.markdown(
+        "<table class='preview'><tr><th>Plan</th><th>First year</th></tr>" + rows + "</table>",
+        unsafe_allow_html=True,
+    )
+    st.caption("First-year estimated payment from what you entered. Not a decision about which plan to use.")
 
 
 def _blurred(plans):
@@ -976,42 +996,39 @@ def _what_if(scenario: ScenarioInput):
 
 
 def _checkout_panel(ctx: Ctx, state: str):
+    items = "".join(f"<li>{html_lib.escape(item)}</li>" for item in OFFER_ITEMS)
+    st.markdown("### Full report")
+    st.markdown(f"<p>{html_lib.escape(OFFER_LEAD)}</p><ul>{items}</ul><p><b>{html_lib.escape(OFFER_PRICE)}</b></p>", unsafe_allow_html=True)
     st.caption(CHECKOUT_DISCLAIMER)
-    st.checkbox(TERMS_CHECKBOX, key="agreed_terms")
-    st.caption("Read the Terms before checking the box. Checkout stays closed until the box is checked.")
+    st.caption(PRIVACY_LINE)
     if not ctx.price_id:
         st.error(PRICE_SETUP_ERROR)
         return
     if not ctx.local_sandbox and not ctx.unlock_token:
         st.error(UNLOCK_TOKEN_SETUP_ERROR)
         return
-    if not st.session_state.get("agreed_terms"):
-        st.caption("Check the box to agree to the Terms before checkout.")
+    st.checkbox(TERMS_CHECKBOX, key="agreed_terms")
+    agreed = bool(st.session_state.get("agreed_terms"))
+    logged_in = bool(st.session_state.get("user_logged_in"))
+    if agreed and logged_in:
+        if ctx.local_sandbox:
+            st.caption("Local demo: this button does not contact Stripe.")
+        try:
+            url = _checkout_url(ctx, state)
+        except Exception as exc:
+            st.error(str(exc))
+            return
+        if url:
+            st.link_button(CHECKOUT_BUTTON, url, type="primary")
+            return
+        st.info("Checkout is not available for this visit.")
         return
-    if not st.session_state.get("user_logged_in"):
-        st.markdown("**Create an account or log in. The free comparison stays on this page. No subscription.**")
-        render_auth(ctx, "pay")
+    st.button(CHECKOUT_BUTTON, type="primary", key="offer_checkout")
+    if not agreed:
+        st.caption("Check the Terms box, then use the button. The price is $9 either way.")
         return
-    if ctx.local_sandbox:
-        st.caption("Local demo: this button does not contact Stripe.")
-    try:
-        url = _checkout_url(ctx, state)
-    except Exception as exc:
-        st.error(str(exc))
-        return
-    if url:
-        st.link_button(CHECKOUT_BUTTON, url, type="primary")
-    else:
-        reason = checkout_block_reason(
-            state=state,
-            agreed_to_terms=True,
-            price_id=ctx.price_id,
-            logged_in=True,
-        )
-        if reason == "price_missing":
-            st.error(PRICE_SETUP_ERROR)
-        else:
-            st.info("Checkout is not available for this visit.")
+    st.caption("Create a free account or log in. The same button then opens checkout. No subscription.")
+    render_auth(ctx, "pay")
 
 
 def _save_panel(ctx: Ctx, scenario: ScenarioInput, audit):
@@ -1037,13 +1054,17 @@ def _save_panel(ctx: Ctx, scenario: ScenarioInput, audit):
                 st.error(f"Could not save: {exc}")
 
 
-def _render_world(ctx: Ctx, audit, plans, scenario: ScenarioInput, unlocked: bool, blocked: bool, world_key: str, show_private: bool):
-    _chips(plans)
-    for plan in plans:
-        for note in plan.notes:
-            if not plan.eligible:
-                st.caption(f"{plan.label}: {note}")
+def _render_world(ctx: Ctx, audit, plans, scenario: ScenarioInput, unlocked: bool, blocked: bool, world_key: str, show_private: bool, *, detail: bool = True):
+    _monthly_preview(plans)
     st.plotly_chart(monthly_bar(plans), width="stretch", key=f"monthly_{world_key}")
+    if not detail:
+        return
+    with st.expander("Why a plan is included or left out"):
+        _chips(plans)
+        for plan in plans:
+            for note in plan.notes:
+                if not plan.eligible:
+                    st.caption(f"{plan.label}: {note}")
     if unlocked:
         _paid_world(audit, plans, scenario, world_key, show_private)
     elif not blocked:
@@ -1052,8 +1073,6 @@ def _render_world(ctx: Ctx, audit, plans, scenario: ScenarioInput, unlocked: boo
 
 def _results(ctx: Ctx):
     st.markdown(f"<p class='quiet-line'>{QUIET_LINE}</p>", unsafe_allow_html=True)
-    _rules()
-    _full_disclaimer()
     if st.button("Edit inputs"):
         st.session_state.show_results = False
         st.rerun()
@@ -1081,25 +1100,30 @@ def _results(ctx: Ctx):
     show_private = False
     if unlocked:
         show_private = st.checkbox("Include balances and income on the share card", key="show_private_card")
+    show_detail = unlocked or blocked
     if audit.uncertain:
         st.info("A disbursement date is marked not sure. Both sets are below. Check the loan list on StudentAid.gov.")
         left, right = st.tabs(
             ["If every loan is from before July 1, 2026", "If any loan is from on or after July 1, 2026"]
         )
         with left:
-            _render_world(ctx, audit, audit.worlds["pre_july_2026"], scenario, unlocked, blocked, "pre", show_private)
+            _render_world(ctx, audit, audit.worlds["pre_july_2026"], scenario, unlocked, blocked, "pre", show_private, detail=show_detail)
         with right:
-            _render_world(ctx, audit, audit.worlds["on_or_after_july_2026"], scenario, unlocked, blocked, "post", show_private)
+            _render_world(ctx, audit, audit.worlds["on_or_after_july_2026"], scenario, unlocked, blocked, "post", show_private, detail=show_detail)
     else:
-        _render_world(ctx, audit, audit.worlds["primary"], scenario, unlocked, blocked, "primary", show_private)
-    if unlocked:
-        _save_panel(ctx, scenario, audit)
-    st.caption(SAVE_ENDED)
-    _links()
+        _render_world(ctx, audit, audit.worlds["primary"], scenario, unlocked, blocked, "primary", show_private, detail=show_detail)
     if blocked:
         st.info(blocked_state_note(base.state))
     elif not unlocked:
         _checkout_panel(ctx, base.state)
+        preview_plans = audit.worlds["primary"] if "primary" in audit.worlds else audit.worlds["pre_july_2026"]
+        _blurred(preview_plans)
+    if unlocked:
+        _save_panel(ctx, scenario, audit)
+    _rules()
+    _full_disclaimer()
+    st.caption(SAVE_ENDED)
+    _links()
 
 
 def _scenarios(ctx: Ctx):
