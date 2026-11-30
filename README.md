@@ -118,3 +118,11 @@ Sister calculator in [`apps/loan-plan-audit/`](apps/loan-plan-audit/). Its Strea
 ## Dealer Fee Check
 
 Quote checker in [`apps/dealer-fee-audit/`](apps/dealer-fee-audit/). Its Streamlit entry is `apps/dealer-fee-audit/app.py`. Public URL: https://dealerfeecheck.streamlit.app. Secrets (`STRIPE_PRICE_ID_DEALERFEE`, `DEALERFEE_UNLOCK_RECORD_TOKEN`) and the migration are documented in that folder's README.
+
+## Refinance Break-Even
+
+Mortgage worksheet in [`apps/refinance-break-even/`](apps/refinance-break-even/). Its Streamlit entry is `apps/refinance-break-even/app.py`. It compares keeping a fixed-rate loan with a refinance from numbers you type. The month-by-month report is a one-time **$19**. Secrets (`STRIPE_PRICE_ID_REFINANCE`, `REFINANCE_UNLOCK_RECORD_TOKEN`) and the migration are documented in that folder's README. Not deployed.
+
+## Lease or Buy Check
+
+Car worksheet in [`apps/lease-or-buy/`](apps/lease-or-buy/). Its Streamlit entry is `apps/lease-or-buy/app.py`. It compares a lease quote and a loan from numbers you type and does not recommend either. The cost breakdown is a one-time **$15**. Secrets (`STRIPE_PRICE_ID_LEASEORBUY`, `LEASEORBUY_UNLOCK_RECORD_TOKEN`) and the migration are documented in that folder's README. Not deployed.
