@@ -51,6 +51,18 @@ label, .stRadio label, .stCheckbox label {
   .hero h1 { font-size: 1.85rem; }
   .tagline { font-size: 1.05rem; }
 }
+[data-testid="stMarkdownContainer"] a.pay-link {
+  display: block;
+  background: #0B1F3A !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  text-align: center;
+  text-decoration: none !important;
+  font-weight: 700;
+  border-radius: 12px;
+  padding: 0.7rem 1rem;
+  margin: 0.4rem 0 0.6rem 0;
+}
 table.preview { width: 100%; border-collapse: collapse; margin: 4px 0 8px 0; }
 table.preview th, table.preview td {
   text-align: left;

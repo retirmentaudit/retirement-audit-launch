@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import html as html_lib
-import json
 import re
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timezone
@@ -18,9 +17,11 @@ from checkout import (
     GuestLedger,
     commit_unlock,
     fulfillment_decision,
+    cached_checkout_url,
     guest_checkout_block_reason,
     guest_checkout_params,
     guest_payment_decision,
+    stripe_pay_link,
 )
 from copy_text import (
     AI_INSTRUCTIONS,
@@ -1115,6 +1116,43 @@ def _recover_guest_email(ctx: Ctx, email: str):
         st.error("That payment could not be confirmed for a report.")
 
 
+def _stripe_offer_url(ctx: Ctx, state: str, scenario: ScenarioInput) -> str | None:
+    """Create the Checkout Session once per scenario, before the pay control is shown."""
+    digest = scenario_fingerprint(scenario)
+    cached = cached_checkout_url(st.session_state.get("_stripe_offer"), digest)
+    if cached:
+        return cached
+    reason = guest_checkout_block_reason(state=state, agreed_to_terms=True, price_id=ctx.price_id)
+    if reason == "state_unavailable":
+        st.info(blocked_state_note(state))
+        return None
+    if reason:
+        st.error("Checkout is not available for this visit.")
+        return None
+    prepared = _prepare_guest_purchase(ctx, scenario)
+    if not prepared.get("ok"):
+        st.error(prepared.get("detail") or "The purchase could not be saved.")
+        return None
+    params = guest_checkout_params(
+        price_id=ctx.price_id,
+        app_url=ctx.app_url,
+        state=state,
+        purchase_id=prepared["id"],
+        scenario_sha256=digest,
+    )
+    try:
+        session = ctx.stripe.checkout.Session.create(**params)
+    except Exception as exc:
+        st.error(str(exc))
+        return None
+    url = getattr(session, "url", None) or (session.get("url") if isinstance(session, dict) else None)
+    if not url:
+        st.error("Stripe did not return a checkout link.")
+        return None
+    st.session_state._stripe_offer = {"sha": digest, "url": url}
+    return url
+
+
 def _start_guest_checkout(ctx: Ctx, state: str, scenario: ScenarioInput):
     reason = guest_checkout_block_reason(state=state, agreed_to_terms=True, price_id=ctx.price_id)
     if reason == "state_unavailable":
@@ -1142,28 +1180,6 @@ def _start_guest_checkout(ctx: Ctx, state: str, scenario: ScenarioInput):
             st.caption("Local demo: this did not contact Stripe.")
             st.rerun()
         st.error("That payment could not be confirmed for a report.")
-        return
-    params = guest_checkout_params(
-        price_id=ctx.price_id,
-        app_url=ctx.app_url,
-        state=state,
-        purchase_id=prepared["id"],
-        scenario_sha256=digest,
-    )
-    try:
-        session = ctx.stripe.checkout.Session.create(**params)
-    except Exception as exc:
-        st.error(str(exc))
-        return
-    url = getattr(session, "url", None) or (session.get("url") if isinstance(session, dict) else None)
-    if not url:
-        st.error("Stripe did not return a checkout link.")
-        return
-    st.link_button(CHECKOUT_BUTTON, url, type="primary")
-    st.components.v1.html(
-        f"<script>window.parent.location.href = {json.dumps(url)};</script>",
-        height=0,
-    )
 
 
 def _checkout_panel(ctx: Ctx, state: str, scenario: ScenarioInput):
@@ -1184,11 +1200,17 @@ def _checkout_panel(ctx: Ctx, state: str, scenario: ScenarioInput):
         return
     st.checkbox(TERMS_CHECKBOX, key="agreed_terms")
     st.caption("By continuing you agree to the Terms of Service.")
-    if st.button(CHECKOUT_BUTTON, type="primary", key="offer_checkout"):
-        if not st.session_state.get("agreed_terms"):
-            st.caption("Check the Terms box, then use the button. The price is $9 either way.")
-        else:
+    if not st.session_state.get("agreed_terms"):
+        st.button(CHECKOUT_BUTTON, type="primary", key="offer_checkout", disabled=True)
+        st.caption("Check the Terms box. The button then opens checkout. The price is $9 either way.")
+    elif ctx.local_sandbox:
+        if st.button(CHECKOUT_BUTTON, type="primary", key="offer_checkout_demo"):
             _start_guest_checkout(ctx, state, scenario)
+        st.caption("Local demo: this button does not contact Stripe.")
+    else:
+        url = _stripe_offer_url(ctx, state, scenario)
+        if url:
+            st.markdown(stripe_pay_link(CHECKOUT_BUTTON, url), unsafe_allow_html=True)
     with st.expander("Already paid? Enter your email"):
         paid_email = st.text_input("Email from checkout", key="recover_email")
         if st.button("Open my report", key="recover_paid"):
