@@ -310,6 +310,27 @@ def commit_unlock(
     return {"ok": True, "reason": "recorded", "recorded": True, "update": decision["update"]}
 
 
+def cached_checkout_url(cached: dict | None, scenario_sha256: str) -> str | None:
+    """Reuse a Checkout URL only for the same scenario. A new hash needs a new session."""
+    if not cached:
+        return None
+    url = cached.get("url")
+    if cached.get("sha") == scenario_sha256 and isinstance(url, str) and url.startswith("https://"):
+        return url
+    return None
+
+
+def stripe_pay_link(label: str, url: str) -> str:
+    """A real top-level link. Instagram and mobile Safari block script redirects out of an iframe."""
+    import html as html_lib
+
+    safe_url = html_lib.escape(url, quote=True)
+    safe_label = html_lib.escape(label)
+    return (
+        f'<a class="pay-link" href="{safe_url}" target="_top" rel="noopener">{safe_label}</a>'
+    )
+
+
 def normalize_guest_email(email: str | None) -> str:
     return (email or "").strip().lower()
 

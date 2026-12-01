@@ -6,9 +6,11 @@ from checkout import (
     PRODUCT,
     PUBLIC_APP_URL,
     GuestLedger,
+    cached_checkout_url,
     guest_checkout_block_reason,
     guest_checkout_params,
     guest_payment_decision,
+    stripe_pay_link,
 )
 from engine import make_scenario, scenario_to_dict
 from store import plans_csv, scenario_fingerprint
@@ -113,6 +115,25 @@ def test_email_recovery_returns_only_that_buyers_paid_report():
     assert other["reason"] == "not_found"
     forged = ledger.by_email("buyer@example.com", "nope-not-the-token", TOKEN)
     assert forged["reason"] == "forged"
+
+
+def test_terms_check_turns_the_pay_control_into_one_stripe_link():
+    digest = "a" * 64
+    assert cached_checkout_url(None, digest) is None
+    assert cached_checkout_url({"sha": digest, "url": "https://checkout.stripe.com/c/pay/cs_test"}, digest) == (
+        "https://checkout.stripe.com/c/pay/cs_test"
+    )
+    assert cached_checkout_url({"sha": "b" * 64, "url": "https://checkout.stripe.com/c/pay/cs_test"}, digest) is None
+    link = stripe_pay_link("Get the full report for $9", "https://checkout.stripe.com/c/pay/cs_test")
+    assert 'target="_top"' in link
+    assert 'href="https://checkout.stripe.com/c/pay/cs_test"' in link
+    interface = (ROOT / "apps" / "loan-plan-audit" / "interface.py").read_text(encoding="utf-8")
+    panel = interface[interface.index("def _checkout_panel"):interface.index("def _save_panel")]
+    assert "window.parent.location" not in panel
+    assert "window.top.location" not in panel
+    assert "st.link_button" not in panel
+    assert "stripe_pay_link" in panel
+    assert "agreed_terms" in panel
 
 
 def test_guest_migration_rejects_client_writes_and_reused_sessions():
