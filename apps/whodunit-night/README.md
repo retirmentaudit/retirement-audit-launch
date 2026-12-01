@@ -2,9 +2,9 @@
 
 Streamlit entrypoint: `apps/whodunit-night/app.py`.
 
-An adults-only party kit. The host enters 4 to 12 guests (first names or nicknames, an adult age range, and an optional joke), a setting, and a tone. The app builds a plot first, checks that the clues leave exactly one culprit, and only then writes the kit.
+A party-kit generator for players 18 and older. The host enters 4 to 12 guests (first names or nicknames, an age range starting at 18, and an optional joke), a setting, and a tone. The app builds a plot first, checks that the clues leave exactly one culprit, and only then writes the kit.
 
-**Naughty is the default.** The host has to acknowledge a content warning. Jokes in that mode are not topic-blocked. They are still fiction, and the kit never says a real guest did the thing. **Less naughty** is a PG-13 tone. There is no family mode, no under-18 age range, and no workplace edition.
+**PG-13 is the default.** Cheeky party humor is opt-in and requires a content warning. That tone is innuendo about fictional characters: no explicit sexual content, no nudity, and no fetish material. There is no family mode, no under-18 age range, and no workplace edition.
 
 This app is not deployed and it has no public URL. It does not create Stripe products or prices.
 
@@ -19,15 +19,15 @@ If a kit is broken or unusable, regenerate it free. If the new kit is still unus
 | --- | --- | --- |
 | `SUPABASE_URL` | yes | Login and `whodunit_kits` |
 | `SUPABASE_KEY` | yes | Anon key, used with the signed-in host's session |
-| `STRIPE_SECRET_KEY` | yes | Creating the Checkout Session and confirming the return. Use a test key. |
+| `WHODUNIT_STRIPE_SECRET_KEY` | yes | This app's own Stripe secret, from its own Stripe account. Creating the Checkout Session and confirming the return. Use a test key. The app does not read `STRIPE_SECRET_KEY`. |
 | `APP_URL` | yes | Checkout success and cancel URLs |
-| `STRIPE_PRICE_ID_WHODUNIT` | no | The $19 one-time Price ID. Checkout stays closed until this is set. The app will not create the Price. |
+| `WHODUNIT_STRIPE_PRICE_ID` | no | The $19 one-time Price ID on that same Stripe account. Checkout stays closed until this is set. The app will not create the Price. |
 | `WHODUNIT_UNLOCK_RECORD_TOKEN` | no | Matches the SHA-256 digest in `private.whodunit_unlock_gate`. Without it a paid return cannot be recorded. |
 | `OPENAI_API_KEY` | no | Optional polish of the opening only. The kit is written without it. The call sets `store` to false and does not send age ranges or the account email. |
 
 It does not read `STRIPE_PRICE_ID_ONETIME`, `STRIPE_PRICE_ID_LOANAUDIT`, `STRIPE_PRICE_ID_DEALERFEE`, or `UNLOCK_RECORD_TOKEN`. Do not commit secret values.
 
-Create the $19 one-time Price in the Stripe Dashboard, in test mode, and paste the `price_...` id into the secret. Do not create it from this repo.
+Create a new Stripe account for this app. Do not reuse the account behind the other apps. On that account, in test mode, create a one-time $19 Price whose product name, description, and statement descriptor are **AI-assisted printable party game kits**. Paste the secret key into `WHODUNIT_STRIPE_SECRET_KEY` and the `price_...` id into `WHODUNIT_STRIPE_PRICE_ID`. Do not create the Price from this repo. The Checkout Session sends statement descriptor suffix `PARTY GAME KITS`.
 
 ## Database
 
@@ -52,8 +52,8 @@ WHODUNIT_NIGHT_LOCAL_DEMO=1 streamlit run apps/whodunit-night/app.py
 
 Do not set `WHODUNIT_NIGHT_LOCAL_DEMO` on a hosted copy. It is ignored when the Stripe secret is a live key. The demo uses stand-in Supabase and does not call Stripe.
 
-- `/?demo_sample=1` — free preview of the sample adult party
-- `/?demo_sample=1&demo_tone=tamer` — the less-naughty sample
+- `/?demo_sample=1` — free preview of the default PG-13 sample
+- `/?demo_sample=1&demo_tone=cheeky` — cheeky party humor, after the content warning
 - `/?view=plan&demo_sample=1` — the input form filled in
 - `/?demo_sample=1&demo_login=1&demo_terms=1` — the $19 checkout button, which does not contact Stripe
 - `/?demo_sample=1&demo_user=paid` — the full kit and the PDF
@@ -69,6 +69,7 @@ python3 export_samples.py
 
 - The USPTO search on the name "Whodunit Night" is still pending.
 - The migration is not applied, the unlock-token digest is not stored, and the daily purge is not scheduled.
-- The $19 Price does not exist yet. Paste a test-mode Price ID when you want Checkout to open.
+- A new Stripe account still has to be created for this app, described as "AI-assisted printable party game kits". Paste its test secret into `WHODUNIT_STRIPE_SECRET_KEY` and its test Price id into `WHODUNIT_STRIPE_PRICE_ID`. Do not use the shared account.
+- Stripe restricted-business check is still open.
 - A lawyer should read the terms before any public launch. The pages name retirementaudit@gmail.com and do not leave bracket placeholders. The governing-law clause uses the Federal Arbitration Act and the same $50 liability cap as the other apps. Those other apps still have the state itself unpublished, so this page does not invent one.
 - No public deploy.

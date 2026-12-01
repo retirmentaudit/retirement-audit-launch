@@ -54,7 +54,8 @@ from interface import Ctx, run
 
 st.set_page_config(page_title="Whodunit Night", page_icon="🕯️", layout="wide")
 
-REQUIRED = ("SUPABASE_URL", "SUPABASE_KEY", "STRIPE_SECRET_KEY", "APP_URL")
+# This app reads only its own Stripe secret. It does not read STRIPE_SECRET_KEY.
+REQUIRED = ("SUPABASE_URL", "SUPABASE_KEY", "WHODUNIT_STRIPE_SECRET_KEY", "APP_URL")
 
 try:
     _secrets = st.secrets
@@ -67,12 +68,12 @@ if _missing:
     st.stop()
 
 APP_URL = str(read_secret(_secrets, "APP_URL")).rstrip("/")
-STRIPE_SECRET_KEY = read_secret(_secrets, "STRIPE_SECRET_KEY")
+WHODUNIT_STRIPE_SECRET_KEY = read_secret(_secrets, "WHODUNIT_STRIPE_SECRET_KEY")
 SUPABASE_URL = read_secret(_secrets, "SUPABASE_URL")
-PRICE_ID = read_secret(_secrets, "STRIPE_PRICE_ID_WHODUNIT")
+PRICE_ID = read_secret(_secrets, "WHODUNIT_STRIPE_PRICE_ID")
 OPENAI_API_KEY = read_secret(_secrets, "OPENAI_API_KEY")
 UNLOCK_RECORD_TOKEN = read_secret(_secrets, "WHODUNIT_UNLOCK_RECORD_TOKEN")
-LOCAL_DEMO = demo_active(STRIPE_SECRET_KEY)
+LOCAL_DEMO = demo_active(WHODUNIT_STRIPE_SECRET_KEY)
 
 if LOCAL_DEMO and use_fake_supabase(SUPABASE_URL):
     if "_demo_db" not in st.session_state:
@@ -85,7 +86,7 @@ else:
 
 import stripe
 
-stripe.api_key = STRIPE_SECRET_KEY
+stripe.api_key = WHODUNIT_STRIPE_SECRET_KEY
 LOCAL_SANDBOX = LOCAL_DEMO and isinstance(supabase, FakeSupabase)
 if LOCAL_SANDBOX and not UNLOCK_RECORD_TOKEN:
     UNLOCK_RECORD_TOKEN = DEMO_UNLOCK_TOKEN

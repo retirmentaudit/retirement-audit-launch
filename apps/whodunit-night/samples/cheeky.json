@@ -13,7 +13,7 @@
       "Nedda Shore",
       "Chef Brine"
     ],
-    "opening": "The lanterns on Gull Pier were lit, the toasts were already filthy, and Marlowe Voss, fictional and nobody's real date, was supposed to sign the pier over at nine. At 9:17 the lamps died. At 9:20 Marlowe was in the chart room, glass cracked, and would not wake up. There was already an affair, a bet, or a grudge at the table. Your friends did not do this. The characters you are playing might have.\n\nThe host asked for this mood, played as fiction: a petty rich dinner where the toasts get crude.\n\nNaughty tone. The jokes can be crude. They are still about made-up characters.\n\nThis is fiction for party fun; no guest has actually done anything; any resemblance is for laughs. AI-assisted.",
+    "opening": "The lanterns on Gull Pier were lit, the toasts were already a little too knowing, and Marlowe Voss, fictional and nobody's real date, was supposed to sign the pier over at nine. At 9:17 the lamps died. At 9:20 Marlowe was in the chart room, glass cracked, and would not wake up. There was already a wink, a bet, or a grudge at the table. Your friends did not do this. The characters you are playing might have.\n\nThe host asked for this mood, played as fiction: a petty rich dinner where the toasts get a little too knowing.\n\nCheeky innuendo about the characters. Nothing here is explicit, and nothing here is true about the players.\n\nThis is fiction for party fun; no guest has actually done anything; any resemblance is for laughs. AI-assisted.",
     "cast": [
       {
         "played_by": "Alex",
@@ -46,12 +46,12 @@
         "hook": "Cooked the pairing for the toast."
       }
     ],
-    "preview": "The lanterns on Gull Pier were lit, the toasts were already filthy, and Marlowe Voss, fictional and nobody's real date, was supposed to sign the pier over at nine. At 9:17 the lamps died. At 9:20 Marlowe was in the chart room, glass cracked, and would not wake up. There was already an affair, a bet, or a grudge at the table. Your friends did not do this. The characters you are playing might have.\n\nThe host asked for this mood, played as fiction: a petty rich dinner where the toasts get crude.\n\nNaughty tone. The jokes can be crude. They are still about made-up characters.\n\nThis is fiction for party fun; no guest has actually done anything; any resemblance is for laughs. AI-assisted.\n\nAlex is playing Dock Reed. Collects the slip rent and the grudges.\nBlair is playing Harper Glass. Photographs everyone, whether they like it.\nCasey is playing Captain Ness. Won the regatta with a borrowed compass.\nDrew is playing Sable Orth. Predicts the weather and other people's evenings.\nEden is playing Nedda Shore. Runs the lantern crew.\nFrankie is playing Chef Brine. Cooked the pairing for the toast."
+    "preview": "The lanterns on Gull Pier were lit, the toasts were already a little too knowing, and Marlowe Voss, fictional and nobody's real date, was supposed to sign the pier over at nine. At 9:17 the lamps died. At 9:20 Marlowe was in the chart room, glass cracked, and would not wake up. There was already a wink, a bet, or a grudge at the table. Your friends did not do this. The characters you are playing might have.\n\nThe host asked for this mood, played as fiction: a petty rich dinner where the toasts get a little too knowing.\n\nCheeky innuendo about the characters. Nothing here is explicit, and nothing here is true about the players.\n\nThis is fiction for party fun; no guest has actually done anything; any resemblance is for laughs. AI-assisted.\n\nAlex is playing Dock Reed. Collects the slip rent and the grudges.\nBlair is playing Harper Glass. Photographs everyone, whether they like it.\nCasey is playing Captain Ness. Won the regatta with a borrowed compass.\nDrew is playing Sable Orth. Predicts the weather and other people's evenings.\nEden is playing Nedda Shore. Runs the lantern crew.\nFrankie is playing Chef Brine. Cooked the pairing for the toast."
   },
   "kit": {
     "party": {
       "theme_id": "harbor",
-      "vibe": "a petty rich dinner where the toasts get crude",
+      "vibe": "a petty rich dinner where the toasts get a little too knowing",
       "tone": "adult",
       "guests": [
         {
@@ -158,7 +158,7 @@
           "hook": "Won the regatta with a borrowed compass.",
           "want": "Get the compass story buried before the toast.",
           "secret_tamer": "You still have the compass and you 'forgot' to give it back.",
-          "secret_adult": "You are sleeping with Marlowe's spouse and you are not subtle about it.",
+          "secret_adult": "You and the spouse have been caught sharing one glass. Play it as a rumor about the character.",
           "is_culprit": true,
           "is_victim": false,
           "is_suspect": true
@@ -206,7 +206,7 @@
           "hook": "Cooked the pairing for the toast.",
           "want": "Keep the menu from being laughed at.",
           "secret_tamer": "The 'house stock' came from a box.",
-          "secret_adult": "You were paid to serve a crude toast and a worse menu.",
+          "secret_adult": "You were paid to serve a cheeky toast and a worse menu.",
           "is_culprit": false,
           "is_victim": false,
           "is_suspect": true
@@ -550,7 +550,7 @@
         }
       ]
     },
-    "opening": "The lanterns on Gull Pier were lit, the toasts were already filthy, and Marlowe Voss, fictional and nobody's real date, was supposed to sign the pier over at nine. At 9:17 the lamps died. At 9:20 Marlowe was in the chart room, glass cracked, and would not wake up. There was already an affair, a bet, or a grudge at the table. Your friends did not do this. The characters you are playing might have.\n\nThe host asked for this mood, played as fiction: a petty rich dinner where the toasts get crude.\n\nNaughty tone. The jokes can be crude. They are still about made-up characters.\n\nThis is fiction for party fun; no guest has actually done anything; any resemblance is for laughs. AI-assisted.",
+    "opening": "The lanterns on Gull Pier were lit, the toasts were already a little too knowing, and Marlowe Voss, fictional and nobody's real date, was supposed to sign the pier over at nine. At 9:17 the lamps died. At 9:20 Marlowe was in the chart room, glass cracked, and would not wake up. There was already a wink, a bet, or a grudge at the table. Your friends did not do this. The characters you are playing might have.\n\nThe host asked for this mood, played as fiction: a petty rich dinner where the toasts get a little too knowing.\n\nCheeky innuendo about the characters. Nothing here is explicit, and nothing here is true about the players.\n\nThis is fiction for party fun; no guest has actually done anything; any resemblance is for laughs. AI-assisted.",
     "sheets": [
       {
         "character_id": "g1",
@@ -629,7 +629,7 @@
         "hook": "Cooked the pairing for the toast.",
         "costume": "apron over velvet",
         "want": "Keep the menu from being laughed at.",
-        "secret": "You were paid to serve a crude toast and a worse menu. This is the character's secret, not something Frankie did.",
+        "secret": "You were paid to serve a cheeky toast and a worse menu. This is the character's secret, not something Frankie did.",
         "knows": "You were signed into the dock-clock at 9:12 p.m. by the night harbormaster, who is not a guest. You know your own secret. You do not know who did it.",
         "delivery": "Act helpful and a little vain.",
         "trait_line": "Inside joke, played as fiction and not a real event: the character Chef Brine is teased with this line the host supplied: \"narrates everyone's business\". Frankie has not done this.",
@@ -793,7 +793,7 @@
     "host_sections": [
       [
         "Before you start",
-        "Content warning: Naughty is the default. Jokes can be sexual, crude, or mean, and this mode does not block joke topics. It is still obvious fiction about made-up characters. Do not tell your guests these plots are true. No sexual content involving anyone under 18. This app is for adults 18 and older only. This is fiction for party fun; no guest has actually done anything; any resemblance is for laughs. AI-assisted. Print the character booklets single-sided and hand each player only their own page. Keep this host guide and the last page for yourself. The trouble in the story happens between 9:10 p.m. to 9:25 p.m.. Do not read the solution aloud until after the vote."
+        "Cheeky innuendo about fictional characters only. The players have not done any of this. This is fiction for party fun; no guest has actually done anything; any resemblance is for laughs. AI-assisted. Print the character booklets single-sided and hand each player only their own page. Keep this host guide and the last page for yourself. The trouble in the story happens between 9:10 p.m. to 9:25 p.m.. Do not read the solution aloud until after the vote."
       ],
       [
         "Timing",

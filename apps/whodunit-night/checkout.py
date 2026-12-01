@@ -11,12 +11,15 @@ from __future__ import annotations
 import hmac
 
 PRODUCT = "whodunit_night"
-PRICE_SECRET = "STRIPE_PRICE_ID_WHODUNIT"
+PRICE_SECRET = "WHODUNIT_STRIPE_PRICE_ID"
 UNLOCK_TOKEN_SECRET = "WHODUNIT_UNLOCK_RECORD_TOKEN"
 PRICE_DOLLARS = 19
+# Stripe product name, price description, and statement descriptor. No other wording.
+PRODUCT_DESCRIPTION = "AI-assisted printable party game kits"
+STATEMENT_DESCRIPTOR = "PARTY GAME KITS"
 
 PRICE_SETUP_ERROR = (
-    "Setup needed: STRIPE_PRICE_ID_WHODUNIT is missing. "
+    "Setup needed: WHODUNIT_STRIPE_PRICE_ID is missing. "
     "Add the Price ID for the existing $19 one-time price (it starts with price_). "
     "Whodunit Night does not create Stripe products or prices."
 )
@@ -29,7 +32,7 @@ UNLOCK_TOKEN_SETUP_ERROR = (
 
 
 class PriceNotConfigured(ValueError):
-    """Raised when checkout is asked to start without STRIPE_PRICE_ID_WHODUNIT."""
+    """Raised when checkout is asked to start without WHODUNIT_STRIPE_PRICE_ID."""
 
 
 def _get(obj, key, default=None):
@@ -90,12 +93,14 @@ def onetime_checkout_params(
         "cancel_url": f"{base}?checkout=cancel",
         "allow_promotion_codes": True,
         "client_reference_id": str(user_id),
+        "payment_intent_data": {"statement_descriptor_suffix": STATEMENT_DESCRIPTOR},
         "metadata": {
             "user_id": str(user_id),
             "email": email or "",
             "purchase": "one_time",
             "product": PRODUCT,
             "price_id": str(price_id),
+            "description": PRODUCT_DESCRIPTION,
         },
     }
     if email:

@@ -64,9 +64,9 @@ def validate_party(party: PartyInput) -> list[str]:
     if not party.guests_attested:
         errors.append("Confirm every guest is 18 or older and that you have their OK.")
     if party.tone not in ("adult", "tamer"):
-        errors.append("Pick the naughty tone or the less naughty tone.")
+        errors.append("Pick PG-13 or cheeky party humor.")
     elif party.tone == "adult" and not party.warning_acked:
-        errors.append("Acknowledge the content warning to use the naughty tone.")
+        errors.append("Acknowledge the content warning to use cheeky party humor.")
     if party.theme_id not in THEMES:
         errors.append("Pick a setting from the list.")
     if party.victim_mode not in ("npc", "guest"):
@@ -90,12 +90,12 @@ def validate_party(party: PartyInput) -> list[str]:
             errors.append(f"{name} is listed twice. Use a nickname so the booklets stay distinct.")
         seen.add(key)
         if guest.age_range not in ("18-24", "25-34", "35-44", "45-54", "55-64", "65+"):
-            errors.append("Age ranges start at 18. This app is adults only.")
+            errors.append("This party is 18+ only. A guest under 18 cannot be included.")
         blob = f"{guest.trait or ''}"
         if CONTACT_INPUT.search(name) or CONTACT_INPUT.search(blob):
             errors.append("Leave out phone numbers, emails, links, and schools.")
-        if MINOR_INPUT.search(blob) or MINOR_INPUT.search(party.vibe or ""):
-            errors.append("No sexual content involving anyone under 18.")
+        if MINOR_INPUT.search(blob) or MINOR_INPUT.search(party.vibe or "") or _minor_mention(blob) or _minor_mention(party.vibe or ""):
+            errors.append("This party is 18+ only. Nothing in it can involve anyone under 18.")
     if party.victim_mode == "guest" and party.victim_slot not in slots:
         errors.append("Choose which guest's character is the victim.")
     vibe = party.vibe or ""
@@ -103,12 +103,20 @@ def validate_party(party: PartyInput) -> list[str]:
         errors.append("Pick an original setting. We don't use trademarked mystery brands or a workplace edition.")
     if TRUE_STORY.search(vibe):
         errors.append("Tell us a fictional vibe, not a true story.")
-    if party.tone == "tamer":
-        from moderate import TAMER_BLOCK
+    from moderate import EXPLICIT, TAMER_BLOCK
 
-        if TAMER_BLOCK.search(vibe) or any(TAMER_BLOCK.search(g.trait or "") for g in guests):
-            errors.append("That joke is too explicit for the less naughty tone. Switch tones or soften it.")
+    joined = " ".join([vibe, *(g.trait or "" for g in guests)])
+    if EXPLICIT.search(joined):
+        errors.append("Keep jokes to cheeky innuendo. No explicit sexual content, nudity, or fetish material.")
+    if party.tone == "tamer" and TAMER_BLOCK.search(joined):
+        errors.append("That joke is too sharp for PG-13. Switch to cheeky party humor or soften it.")
     return errors
+
+
+def _minor_mention(text: str) -> bool:
+    from moderate import MINOR_REFERENCE
+
+    return bool(text and MINOR_REFERENCE.search(text))
 
 
 def _by_id(skeleton: Skeleton) -> dict[str, Character]:

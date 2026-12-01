@@ -42,6 +42,10 @@ Deno.serve(async (req) => {
   if (session.metadata?.product === "loan_plan_audit") {
     return await unlockLoanPlanAudit(userId, session);
   }
+  // Whodunit Night uses its own Stripe account. This shared function should not
+  // be configured with that account's secret. The branch only matters if an event
+  // from that account is delivered here by mistake, and it still must not touch
+  // a Retirement Audit profile.
   if (session.metadata?.product === "whodunit_night") {
     return await unlockOneTimeProduct(userId, session, "whodunit_night", 1900);
   }

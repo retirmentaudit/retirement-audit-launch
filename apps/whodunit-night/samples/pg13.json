@@ -12,7 +12,7 @@
       "Paget Snow",
       "Lottie Pike"
     ],
-    "opening": "Snow boxed in Stag Glass Lodge, a fictional place, and Ida Glass was going to sign the deed at nine. The fire was loud. At 9:17 the mezzanine lamp went out. At 9:20 Ida was on the map mezzanine and would not wake up. This is a game. The people at your table have not done this.\n\nThe host asked for this mood, played as fiction: a snowed-in dinner with sharp, kind jokes.\n\nLess naughty tone. Sharp, not explicit, and still only for adults.\n\nThis is fiction for party fun; no guest has actually done anything; any resemblance is for laughs. AI-assisted.",
+    "opening": "Snow boxed in Stag Glass Lodge, a fictional place, and Ida Glass was going to sign the deed at nine. The fire was loud. At 9:17 the mezzanine lamp went out. At 9:20 Ida was on the map mezzanine and would not wake up. This is a game. The people at your table have not done this.\n\nThe host asked for this mood, played as fiction: a snowed-in dinner with sharp, kind jokes.\n\nPG-13 banter about the characters. Nothing here is explicit, and nothing here is true about the players.\n\nThis is fiction for party fun; no guest has actually done anything; any resemblance is for laughs. AI-assisted.",
     "cast": [
       {
         "played_by": "Alex",
@@ -40,7 +40,7 @@
         "hook": "Reads the paperwork out loud."
       }
     ],
-    "preview": "Snow boxed in Stag Glass Lodge, a fictional place, and Ida Glass was going to sign the deed at nine. The fire was loud. At 9:17 the mezzanine lamp went out. At 9:20 Ida was on the map mezzanine and would not wake up. This is a game. The people at your table have not done this.\n\nThe host asked for this mood, played as fiction: a snowed-in dinner with sharp, kind jokes.\n\nLess naughty tone. Sharp, not explicit, and still only for adults.\n\nThis is fiction for party fun; no guest has actually done anything; any resemblance is for laughs. AI-assisted.\n\nAlex is playing Hugh Cabin. Says he is the night clerk's cousin.\nBlair is playing Bridie Cole. Retired from a mountain no one can find.\nCasey is playing Warden Holt. Keeps the keys and the quiet.\nDrew is playing Paget Snow. Tells fortunes by the fire.\nEden is playing Lottie Pike. Reads the paperwork out loud."
+    "preview": "Snow boxed in Stag Glass Lodge, a fictional place, and Ida Glass was going to sign the deed at nine. The fire was loud. At 9:17 the mezzanine lamp went out. At 9:20 Ida was on the map mezzanine and would not wake up. This is a game. The people at your table have not done this.\n\nThe host asked for this mood, played as fiction: a snowed-in dinner with sharp, kind jokes.\n\nPG-13 banter about the characters. Nothing here is explicit, and nothing here is true about the players.\n\nThis is fiction for party fun; no guest has actually done anything; any resemblance is for laughs. AI-assisted.\n\nAlex is playing Hugh Cabin. Says he is the night clerk's cousin.\nBlair is playing Bridie Cole. Retired from a mountain no one can find.\nCasey is playing Warden Holt. Keeps the keys and the quiet.\nDrew is playing Paget Snow. Tells fortunes by the fire.\nEden is playing Lottie Pike. Reads the paperwork out loud."
   },
   "kit": {
     "party": {
@@ -146,7 +146,7 @@
           "hook": "Keeps the keys and the quiet.",
           "want": "Stay on the deed.",
           "secret_tamer": "You copied the key list and lost a line.",
-          "secret_adult": "You are sleeping with Ida's spouse and the walls are thin.",
+          "secret_adult": "You and the spouse have been caught sharing one glass. Play it as a rumor about the character.",
           "is_culprit": false,
           "is_victim": false,
           "is_suspect": true
@@ -178,7 +178,7 @@
           "hook": "Reads the paperwork out loud.",
           "want": "Be the one who reads it.",
           "secret_tamer": "You skipped two pages on purpose.",
-          "secret_adult": "The folder includes a fake affair you were going to announce.",
+          "secret_adult": "The folder includes a fake rumor you were going to announce.",
           "is_culprit": false,
           "is_victim": false,
           "is_suspect": true
@@ -501,7 +501,7 @@
         }
       ]
     },
-    "opening": "Snow boxed in Stag Glass Lodge, a fictional place, and Ida Glass was going to sign the deed at nine. The fire was loud. At 9:17 the mezzanine lamp went out. At 9:20 Ida was on the map mezzanine and would not wake up. This is a game. The people at your table have not done this.\n\nThe host asked for this mood, played as fiction: a snowed-in dinner with sharp, kind jokes.\n\nLess naughty tone. Sharp, not explicit, and still only for adults.\n\nThis is fiction for party fun; no guest has actually done anything; any resemblance is for laughs. AI-assisted.",
+    "opening": "Snow boxed in Stag Glass Lodge, a fictional place, and Ida Glass was going to sign the deed at nine. The fire was loud. At 9:17 the mezzanine lamp went out. At 9:20 Ida was on the map mezzanine and would not wake up. This is a game. The people at your table have not done this.\n\nThe host asked for this mood, played as fiction: a snowed-in dinner with sharp, kind jokes.\n\nPG-13 banter about the characters. Nothing here is explicit, and nothing here is true about the players.\n\nThis is fiction for party fun; no guest has actually done anything; any resemblance is for laughs. AI-assisted.",
     "sheets": [
       {
         "character_id": "g1",
@@ -707,7 +707,7 @@
     "host_sections": [
       [
         "Before you start",
-        "Less naughty is a PG-13 tone: sharp banter, no graphic violence, and no explicit scenes. It is still fiction for adults, and everyone at the table still has to be 18 or older. This is fiction for party fun; no guest has actually done anything; any resemblance is for laughs. AI-assisted. Print the character booklets single-sided and hand each player only their own page. Keep this host guide and the last page for yourself. The trouble in the story happens between 9:10 p.m. to 9:25 p.m.. Do not read the solution aloud until after the vote."
+        "PG-13 banter about fictional characters only. The players have not done any of this. This is fiction for party fun; no guest has actually done anything; any resemblance is for laughs. AI-assisted. Print the character booklets single-sided and hand each player only their own page. Keep this host guide and the last page for yourself. The trouble in the story happens between 9:10 p.m. to 9:25 p.m.. Do not read the solution aloud until after the vote."
       ],
       [
         "Timing",

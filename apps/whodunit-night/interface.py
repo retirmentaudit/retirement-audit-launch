@@ -44,7 +44,7 @@ from demo import DEMO_EMAIL, DEMO_USER_ID, demo_checkout_session, demo_retrieved
 from engine import validate_party
 from generate import generate_kit
 from model import AGE_RANGES, GuestInput, PartyInput
-from moderate import moderate_kit
+from moderate import kit_plain_text, moderate_kit
 from parties import sample_party
 from pdf_kit import build_pdf
 from prose import refresh_delivery, replace_sheet_field
@@ -56,8 +56,8 @@ NAV = ("Home", "Plan the party", "Preview", "My kits", "How it's solved", "Discl
 THEME_TITLES = tuple(theme.title for theme in THEME_LIST)
 TITLE_TO_ID = {theme.title: theme.id for theme in THEME_LIST}
 ID_TO_TITLE = {theme.id: theme.title for theme in THEME_LIST}
-TONE_ADULT = "Naughty (default)"
-TONE_TAMER = "Less naughty (PG-13)"
+TONE_PG13 = "PG-13 (default)"
+TONE_CHEEKY = "Cheeky party humor (adults)"
 EDIT_FIELDS = ("hook", "costume", "want", "secret", "knows", "delivery", "trait_line")
 
 
@@ -95,7 +95,7 @@ def _init():
         "unlock_row": None,
         "party_size": 6,
         "theme_title": THEME_TITLES[0],
-        "tone_choice": TONE_ADULT,
+        "tone_choice": TONE_PG13,
         "vibe": "",
         "victim_choice": "A fictional host who is not a guest",
         "host_18": False,
@@ -117,7 +117,7 @@ def _init():
 def _fill_sample(tone: str):
     party, seed = sample_party(tone)
     st.session_state.theme_title = ID_TO_TITLE[party.theme_id]
-    st.session_state.tone_choice = TONE_ADULT if party.tone == "adult" else TONE_TAMER
+    st.session_state.tone_choice = TONE_CHEEKY if party.tone == "adult" else TONE_PG13
     st.session_state.vibe = party.vibe
     st.session_state.party_size = len(party.guests)
     st.session_state.victim_choice = "A fictional host who is not a guest"
@@ -138,7 +138,7 @@ def _fill_sample(tone: str):
 
 
 def _tone() -> str:
-    return "adult" if st.session_state.tone_choice == TONE_ADULT else "tamer"
+    return "adult" if st.session_state.tone_choice == TONE_CHEEKY else "tamer"
 
 
 def _party_from_state() -> PartyInput:
@@ -180,6 +180,38 @@ def _current_kit():
     if not raw:
         return None
     return kit_from_dict(raw)
+
+
+def _safety_id() -> str:
+    from openai_guard import safety_identifier
+
+    stable = st.session_state.get("user_id") or st.session_state.setdefault("_anon_id", "session")
+    return safety_identifier(str(stable))
+
+
+def _moderator():
+    from openai_guard import classify_text
+
+    if st.session_state.get("_local_sandbox"):
+        return lambda _text, _safety: []
+    client = st.session_state.get("_openai_client")
+
+    def _call(text, safety):
+        return classify_text(client, text, safety)
+
+    return _call
+
+
+def _make_kit(party, seed):
+    if not st.session_state.get("_local_sandbox") and st.session_state.get("_openai_client") is None:
+        raise RuntimeError("OpenAI Moderation is not configured, so this kit stays hidden.")
+    return generate_kit(
+        party,
+        seed,
+        client=None if st.session_state.get("_local_sandbox") else st.session_state.get("_openai_client"),
+        moderator=_moderator(),
+        safety_id=_safety_id(),
+    )
 
 
 # ---------- auth and unlock, same shape as the other apps ----------
@@ -438,7 +470,7 @@ def _apply_demo(ctx: Ctx):
         return
     params = st.query_params
     view = query_param(params, "view") or query_param(params, "page")
-    tone = "tamer" if query_param(params, "demo_tone") == "tamer" else "adult"
+    tone = "adult" if query_param(params, "demo_tone") in ("adult", "cheeky") else "tamer"
     if query_param(params, "demo_missing_price") == "1":
         ctx.price_id = None
     nav_for_view = {
@@ -458,7 +490,7 @@ def _apply_demo(ctx: Ctx):
     if query_param(params, "demo_sample") == "1" and view not in ("plan", "terms", "privacy", "disclaimer", "home", "solved"):
         party, seed = sample_party(tone)
         st.session_state.seed = seed
-        _store_kit(generate_kit(party, seed, client=None))
+        _store_kit(_make_kit(party, seed))
         st.session_state.nav = "Preview"
     if query_param(params, "demo_login") == "1" or query_param(params, "demo_user") == "paid":
         st.session_state.user_logged_in = True
@@ -510,7 +542,7 @@ def _delete_kits(ctx: Ctx):
 
 def _sidebar(ctx: Ctx):
     st.sidebar.markdown("**Whodunit Night**")
-    st.sidebar.caption("Adults 18+ · one-time $19")
+    st.sidebar.caption("18+ · one-time $19")
     st.sidebar.radio("Menu", NAV, key="nav")
     if st.session_state.get("user_logged_in"):
         st.sidebar.caption(st.session_state.get("user_email") or "Signed in")
@@ -539,7 +571,7 @@ def _footer():
 def _home():
     bullets = "".join(f"<li>{html.escape(item)}</li>" for item in BULLETS)
     st.markdown(
-        f"<div class='hero'><div class='banner'>Adults 18+ only</div><h1>{HEADLINE}</h1>"
+        f"<div class='hero'><div class='banner'>18+ only</div><h1>{HEADLINE}</h1>"
         f"<p class='tagline'>{html.escape(TAGLINE)}</p><p class='alt-tag'>{html.escape(ALT_TAGLINE)}</p>"
         f"<ul>{bullets}</ul></div>",
         unsafe_allow_html=True,
@@ -550,18 +582,18 @@ def _home():
         _go("Plan the party")
         st.rerun()
     if col2.button("Preview a sample party"):
-        _fill_sample("adult")
-        party, seed = sample_party("adult")
-        _store_kit(generate_kit(party, seed))
+        _fill_sample("tamer")
+        party, seed = sample_party("tamer")
+        _store_kit(_make_kit(party, seed))
         _go("Preview")
         st.rerun()
 
 
 def _plan():
     st.markdown("## Plan the party")
-    st.caption("First names or nicknames only. Adult age ranges, not exact ages. No photos, last names, phones, or schools.")
+    st.caption("First names or nicknames only. Age ranges start at 18, not exact ages. No photos, last names, phones, or schools.")
     st.selectbox("Setting", THEME_TITLES, key="theme_title")
-    st.radio("Tone", (TONE_ADULT, TONE_TAMER), key="tone_choice")
+    st.radio("Tone", (TONE_PG13, TONE_CHEEKY), key="tone_choice")
     if _tone() == "adult":
         st.warning(CONTENT_WARNING)
         st.checkbox(WARNING_CHECKBOX, key="warning_ack")
@@ -593,7 +625,7 @@ def _plan():
             return
         seed = random.randint(1, 1_000_000)
         try:
-            kit = generate_kit(party, seed)
+            kit = _make_kit(party, seed)
         except Exception as exc:
             st.error(f"That party did not produce a fair mystery. Adjust a name and try again. {exc}")
             return
@@ -624,11 +656,14 @@ def _preview(ctx: Ctx):
             _go("Plan the party")
             st.rerun()
         return
-    st.markdown(f"<div class='banner'>{'Naughty' if kit.skeleton.tone == 'adult' else 'Less naughty'} · adults 18+</div>", unsafe_allow_html=True)
+    label = "Cheeky party humor" if kit.skeleton.tone == "adult" else "PG-13"
+    st.markdown(f"<div class='banner'>{label} · 18+</div>", unsafe_allow_html=True)
     st.markdown(f"## {html.escape(kit.skeleton.theme_title)}")
     st.markdown(f"<div class='scene'><p>{html.escape(kit.opening)}</p></div>", unsafe_allow_html=True)
     st.markdown("### The cast")
     st.caption("Free preview. Screenshot it if you want. There is no public link, so real names stay on this screen.")
+    if st.session_state.get("_local_sandbox"):
+        st.caption("Local demo: OpenAI Moderation is not called. A hosted copy hides the kit until Moderation comes back clear.")
     st.markdown(_cast_html(kit), unsafe_allow_html=True)
     st.caption(f"{FICTION_DISCLAIMER} {AI_LABEL}")
     if unlock_is_active(st.session_state.get("unlock_row")):
@@ -744,8 +779,14 @@ def _save_character(character_id: str):
         return
     for field in EDIT_FIELDS:
         kit = replace_sheet_field(kit, character_id, field, str(st.session_state.get(f"edit_{character_id}_{field}") or ""))
+    from moderation_log import record_block
+    from openai_guard import classify_text
+
     reasons = moderate_kit(kit)
+    if not reasons and not st.session_state.get("_local_sandbox"):
+        reasons = classify_text(st.session_state.get("_openai_client"), kit_plain_text(kit), _safety_id())
     if reasons:
+        record_block(reasons)
         st.session_state._edit_error = reasons
         return
     st.session_state._edit_error = None
@@ -769,7 +810,7 @@ def _regen_kit():
     party = kit.party if kit else _party_from_state()
     seed = int(st.session_state.get("seed") or 1) + 17
     try:
-        fresh = generate_kit(party, seed)
+        fresh = _make_kit(party, seed)
     except Exception as exc:
         st.session_state._edit_error = [str(exc)]
         return
@@ -848,6 +889,8 @@ def _disclaimer():
 def run(ctx: Ctx):
     st.markdown(THEME_CSS, unsafe_allow_html=True)
     _init()
+    st.session_state["_local_sandbox"] = ctx.local_sandbox
+    st.session_state["_openai_client"] = ctx.openai_client
     _apply_demo(ctx)
     _restore(ctx)
     if st.session_state.get("_reload_unlock"):

@@ -7,12 +7,12 @@ from pathlib import Path
 from checkout import PRICE_DOLLARS
 
 HEADLINE = "Whodunit Night"
-QUIET_LINE = "Adults 18+ only. A printable party mystery, written as fiction."
-TAGLINE = "A custom murder-mystery kit for your table. Solvable on purpose."
-ALT_TAGLINE = "Naughty is the default. A less naughty, PG-13 tone is one switch."
+QUIET_LINE = "For players 18 and older. A printable party mystery, written as fiction."
+TAGLINE = "AI-assisted printable party game kits. Solvable on purpose."
+ALT_TAGLINE = "PG-13 is the default. Cheeky party humor is opt-in."
 
 BULLETS = (
-    "For adults. You confirm you are 18 or older, and that every guest is too.",
+    "For players 18 and older. You confirm that you are, and that every guest is too.",
     "First names or nicknames, an adult age range, and an optional joke. No photos, last names, or contact info.",
     "We lock a fair plot first (one culprit, everyone else cleared), then write the kit.",
     "Free preview: the cast and the opening scene. The full printable kit is a one-time $19.",
@@ -25,21 +25,21 @@ FICTION_DISCLAIMER = (
 AI_LABEL = "AI-assisted."
 
 CONTENT_WARNING = (
-    "Content warning: Naughty is the default. Jokes can be sexual, crude, or mean, and this mode does not "
-    "block joke topics. It is still obvious fiction about made-up characters. Do not tell your guests these "
-    "plots are true. No sexual content involving anyone under 18. This app is for adults 18 and older only."
+    "Content warning: Cheeky party humor is opt-in. Expect cheeky innuendo about fictional characters. "
+    "It does not include explicit sexual content, nudity, or fetish material. "
+    "Nothing in the kit is a true story about your guests. Everyone playing is 18 or older."
 )
 
 TAMER_NOTE = (
-    "Less naughty is a PG-13 tone: sharp banter, no graphic violence, and no explicit scenes. "
-    "It is still fiction for adults, and everyone at the table still has to be 18 or older."
+    "PG-13 is the default: sharp banter about fictional characters, with no explicit scenes. "
+    "Everyone playing is 18 or older."
 )
 
 HOST_CHECKBOX = "I am 18 or older."
 GUEST_CHECKBOX = (
     "Every guest is 18 or older, and I have their OK to use the first names or nicknames and the optional jokes I type."
 )
-WARNING_CHECKBOX = "I read the content warning. I still want the naughty tone."
+WARNING_CHECKBOX = "I read the content warning. I still want cheeky party humor."
 TERMS_CHECKBOX = "I agree to the Terms of Service."
 
 REFUND_TERMS = (
@@ -52,7 +52,7 @@ CHECKOUT_BUTTON = f"Continue to ${PRICE_DOLLARS} checkout"
 UNLOCK_BUTTON = f"Unlock the full kit — ${PRICE_DOLLARS}"
 
 SHORT_DISCLAIMER = (
-    f"{FICTION_DISCLAIMER} {AI_LABEL} Adults 18 and older only. Read the kit before you share it. "
+    f"{FICTION_DISCLAIMER} {AI_LABEL} For players 18 and older. Read the kit before you share it. "
     "AI-assisted wording can be wrong."
 )
 

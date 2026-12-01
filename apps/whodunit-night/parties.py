@@ -8,7 +8,7 @@ ADULT_SEED = 11
 TAMER_SEED = 29
 
 
-def sample_party(tone: str = "adult") -> tuple[PartyInput, int]:
+def sample_party(tone: str = "tamer") -> tuple[PartyInput, int]:
     if tone == "tamer":
         guests = (
             GuestInput(1, "Alex", "25-34", "brings a crossword"),
@@ -37,7 +37,7 @@ def sample_party(tone: str = "adult") -> tuple[PartyInput, int]:
     )
     party = PartyInput(
         theme_id="harbor",
-        vibe="a petty rich dinner where the toasts get crude",
+        vibe="a petty rich dinner where the toasts get a little too knowing",
         tone="adult",
         guests=guests,
         host_attested=True,

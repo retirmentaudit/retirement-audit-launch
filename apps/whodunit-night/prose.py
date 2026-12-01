@@ -11,7 +11,8 @@ import json
 from dataclasses import replace
 
 from cast_bank import THEMES
-from copy_text import AI_LABEL, CONTENT_WARNING, FICTION_DISCLAIMER, TAMER_NOTE
+from copy_text import AI_LABEL, FICTION_DISCLAIMER
+from openai_guard import PROMPT_RULES
 from engine import check_solvability
 from model import ALIBI_AT, WINDOW_END, WINDOW_START, Kit, Packet, PartyInput, Sheet, Skeleton, clock_label
 from moderate import moderate_text
@@ -155,16 +156,20 @@ def _opening(party: PartyInput, skeleton: Skeleton) -> str:
     vibe = (party.vibe or "").strip()
     extra = f"\n\nThe host asked for this mood, played as fiction: {vibe}." if vibe else ""
     tone = (
-        "\n\nNaughty tone. The jokes can be crude. They are still about made-up characters."
+        "\n\nCheeky innuendo about the characters. Nothing here is explicit, and nothing here is true about the players."
         if party.tone == "adult"
-        else "\n\nLess naughty tone. Sharp, not explicit, and still only for adults."
+        else "\n\nPG-13 banter about the characters. Nothing here is explicit, and nothing here is true about the players."
     )
     return f"{scene}{extra}{tone}\n\n{FICTION_DISCLAIMER} {AI_LABEL}"
 
 
 def _host_sections(skeleton: Skeleton, steps: tuple[str, ...]) -> tuple[tuple[str, str], ...]:
     window = f"{clock_label(WINDOW_START)} to {clock_label(WINDOW_END)}"
-    tone_note = CONTENT_WARNING if skeleton.tone == "adult" else TAMER_NOTE
+    tone_note = (
+        "Cheeky innuendo about fictional characters only. The players have not done any of this."
+        if skeleton.tone == "adult"
+        else "PG-13 banter about fictional characters only. The players have not done any of this."
+    )
     setup = (
         f"{tone_note} {FICTION_DISCLAIMER} {AI_LABEL} "
         "Print the character booklets single-sided and hand each player only their own page. "
@@ -269,30 +274,28 @@ def replace_sheet_field(kit: Kit, character_id: str, field: str, value: str) -> 
     return replace(kit, sheets=tuple(sheets))
 
 
-def polish_opening(client, kit: Kit) -> Kit:
-    """Optional. Sends the opening and role names only. store=false. Facts stay put."""
-    if client is None:
+def polish_opening(client, kit: Kit, safety_id: str) -> Kit:
+    """Optional wording pass. store=false. The hashed id is not an email or a guest name."""
+    if client is None or not safety_id:
         return kit
     payload = {
-        "tone": kit.skeleton.tone,
+        "tone": "cheeky" if kit.skeleton.tone == "adult" else "pg-13",
         "opening": kit.opening,
         "roles": [sheet.role_name for sheet in kit.sheets],
         "keep_sentence": FICTION_DISCLAIMER,
     }
     instructions = (
-        "Rewrite only the opening paragraph of a party mystery so it sounds vivid. "
-        "Do not name who did it. Do not add crimes presented as true about real people. "
-        "Do not use trademarked mystery titles or real celebrities. "
-        "Keep the fiction disclaimer sentence exactly. "
-        "If the tone is tamer, stay PG-13: no explicit sex and no gore. "
-        "If the tone is adult, crude jokes are allowed, and everything stays obvious fiction. "
-        "No sexual content involving minors. Return JSON with one key, opening."
+        "Rewrite only the opening paragraph of a party game so it sounds vivid. "
+        "Do not name who did it. Do not use trademarked mystery titles or real celebrities. "
+        f"{PROMPT_RULES} "
+        "The PG-13 tone is stricter than the cheeky tone. Return JSON with one key, opening."
     )
     try:
         response = client.responses.create(
             model="gpt-4.1-mini",
             temperature=0.4,
             store=False,
+            safety_identifier=safety_id,
             instructions=instructions,
             input=json.dumps(payload),
         )

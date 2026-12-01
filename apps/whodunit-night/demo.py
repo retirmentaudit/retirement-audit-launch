@@ -17,8 +17,8 @@ DEMO_UNLOCK_TOKEN = "local-demo-unlock-token"
 _PLACEHOLDERS = {
     "SUPABASE_URL": "https://example.supabase.co",
     "SUPABASE_KEY": "local-demo-not-a-key",
-    "STRIPE_SECRET_KEY": "sk_test_local_demo_not_a_key",
-    "STRIPE_PRICE_ID_WHODUNIT": "price_local_demo_whodunit",
+    "WHODUNIT_STRIPE_SECRET_KEY": "sk_test_local_demo_not_a_key",
+    "WHODUNIT_STRIPE_PRICE_ID": "price_local_demo_whodunit",
     "APP_URL": "http://localhost:8501",
 }
 
@@ -153,10 +153,10 @@ def demo_retrieved_session(session_id: str, user_id: str | None, email: str | No
         "metadata": {
             "user_id": user_id or DEMO_USER_ID,
             "product": "whodunit_night",
-            "price_id": price_id or _PLACEHOLDERS["STRIPE_PRICE_ID_WHODUNIT"],
+            "price_id": price_id or _PLACEHOLDERS["WHODUNIT_STRIPE_PRICE_ID"],
             "purchase": "one_time",
         },
-        "line_items": {"data": [{"price": {"id": price_id or _PLACEHOLDERS["STRIPE_PRICE_ID_WHODUNIT"]}}]},
+        "line_items": {"data": [{"price": {"id": price_id or _PLACEHOLDERS["WHODUNIT_STRIPE_PRICE_ID"]}}]},
     }
 
 

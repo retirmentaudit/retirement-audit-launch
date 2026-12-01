@@ -47,7 +47,9 @@ def test_legal_pages_name_the_real_contact_and_have_no_placeholders():
     assert FICTION_DISCLAIMER.endswith("any resemblance is for laughs.")
     assert AI_LABEL == "AI-assisted."
     assert "18" in CONTENT_WARNING
-    assert "does not block joke topics" in CONTENT_WARNING
+    assert "cheeky innuendo" in CONTENT_WARNING
+    assert "does not include explicit" in CONTENT_WARNING
+    assert "does not block joke topics" not in CONTENT_WARNING
 
 
 def test_pdf_is_a_real_file_and_each_character_booklet_is_one_page():
@@ -77,6 +79,14 @@ def test_app_does_not_create_stripe_products_or_claim_a_public_url():
     assert "Product.create" not in blob
     assert "Price.create" not in blob
     assert "streamlit.app" not in blob
+    app_source = (APP / "app.py").read_text(encoding="utf-8")
+    demo_source = (APP / "demo.py").read_text(encoding="utf-8")
+    assert "WHODUNIT_STRIPE_SECRET_KEY" in app_source
+    assert "WHODUNIT_STRIPE_PRICE_ID" in app_source
+    assert 'read_secret(_secrets, "STRIPE_SECRET_KEY")' not in app_source
+    assert '"STRIPE_SECRET_KEY"' not in app_source
+    assert '"STRIPE_SECRET_KEY"' not in demo_source
+    assert "STRIPE_PRICE_ID_WHODUNIT" not in app_source
     app_source = (APP / "app.py").read_text(encoding="utf-8")
     assert 'page_title="Whodunit Night"' in app_source
     assert "whodunit_night" in (ROOT / "supabase" / "migrations" / "20261201_whodunit_night.sql").read_text()

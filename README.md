@@ -117,7 +117,7 @@ Sister calculator in [`apps/loan-plan-audit/`](apps/loan-plan-audit/). Its Strea
 
 ## Whodunit Night
 
-Adults-only party kit generator in [`apps/whodunit-night/`](apps/whodunit-night/). Its Streamlit entry is `apps/whodunit-night/app.py`. It is not deployed and it has no public URL. Secrets (`STRIPE_PRICE_ID_WHODUNIT`, `WHODUNIT_UNLOCK_RECORD_TOKEN`, optional `OPENAI_API_KEY`) and the migration are documented in that folder's README. The $19 price is a test-mode placeholder. This repo does not create a Stripe product or price.
+Party-kit generator in [`apps/whodunit-night/`](apps/whodunit-night/). Its Streamlit entry is `apps/whodunit-night/app.py`. It is not deployed and it has no public URL. It uses its own Stripe account. Secrets (`WHODUNIT_STRIPE_SECRET_KEY`, `WHODUNIT_STRIPE_PRICE_ID`, `WHODUNIT_UNLOCK_RECORD_TOKEN`, optional `OPENAI_API_KEY`) and the migration are documented in that folder's README. The product description is "AI-assisted printable party game kits". This repo does not create a Stripe product or price.
 
 ## Dealer Fee Check
 

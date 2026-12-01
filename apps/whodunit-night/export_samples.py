@@ -16,7 +16,7 @@ OUT = Path(__file__).resolve().parent / "samples"
 
 def main() -> None:
     OUT.mkdir(exist_ok=True)
-    for tone, filename in (("adult", "adult.json"), ("tamer", "tamer.json")):
+    for tone, filename in (("tamer", "pg13.json"), ("adult", "cheeky.json")):
         party, seed = sample_party(tone)
         kit = generate_kit(party, seed)
         report = check_solvability(kit.skeleton)

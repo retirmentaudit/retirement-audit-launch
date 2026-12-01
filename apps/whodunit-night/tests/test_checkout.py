@@ -39,7 +39,12 @@ def test_product_and_secret_names_are_separate_from_the_other_apps():
     import checkout
 
     assert PRODUCT == "whodunit_night"
-    assert checkout.PRICE_SECRET == "STRIPE_PRICE_ID_WHODUNIT"
+    assert checkout.PRICE_SECRET == "WHODUNIT_STRIPE_PRICE_ID"
+    assert checkout.PRODUCT_DESCRIPTION == "AI-assisted printable party game kits"
+    assert checkout.STATEMENT_DESCRIPTOR == "PARTY GAME KITS"
+    for banned in ("naughty", "spicy", "nsfw", "adult"):
+        assert banned not in checkout.PRODUCT_DESCRIPTION.lower()
+        assert banned not in checkout.STATEMENT_DESCRIPTOR.lower()
     assert checkout.UNLOCK_TOKEN_SECRET == "WHODUNIT_UNLOCK_RECORD_TOKEN"
     assert PRICE_DOLLARS == 19
 
@@ -63,8 +68,10 @@ def test_checkout_is_one_time_and_names_the_secret_when_missing():
     assert params["success_url"] == "http://localhost:8501?checkout=success&session_id={CHECKOUT_SESSION_ID}"
     assert "{CHECKOUT_SESSION_ID}" in params["success_url"]
     assert params["metadata"]["product"] == PRODUCT
+    assert params["metadata"]["description"] == "AI-assisted printable party game kits"
+    assert params["payment_intent_data"]["statement_descriptor_suffix"] == "PARTY GAME KITS"
     assert "payment_method_types" not in params
-    with pytest.raises(PriceNotConfigured, match="STRIPE_PRICE_ID_WHODUNIT"):
+    with pytest.raises(PriceNotConfigured, match="WHODUNIT_STRIPE_PRICE_ID"):
         onetime_checkout_params("user-1", "a@example.com", "", "http://localhost:8501")
     assert "does not create Stripe products or prices" in PRICE_SETUP_ERROR
 

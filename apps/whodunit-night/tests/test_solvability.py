@@ -134,7 +134,9 @@ def test_roundtrip_keeps_the_solution():
 def test_under_18_office_and_trademark_inputs_are_rejected():
     base = party()
     child = replace(base, guests=(replace(base.guests[0], age_range="13-17"),) + base.guests[1:])
-    assert any("18" in error for error in validate_party(child))
+    assert any("under 18" in error for error in validate_party(child))
+    with pytest.raises(ValueError, match="under 18"):
+        generate_kit(child, 1)
     assert validate_party(replace(base, tone="family"))
     assert validate_party(replace(base, vibe="an office edition"))
     assert validate_party(replace(base, vibe="in the style of Agatha Christie"))
@@ -146,7 +148,7 @@ def test_under_18_office_and_trademark_inputs_are_rejected():
 
 def test_saved_sample_kits_pass_the_checker():
     folder = Path(__file__).resolve().parents[1] / "samples"
-    for name in ("adult.json", "tamer.json"):
+    for name in ("pg13.json", "cheeky.json"):
         payload = json.loads((folder / name).read_text(encoding="utf-8"))
         kit = kit_from_dict(payload["kit"])
         report = check_solvability(kit.skeleton)
@@ -164,9 +166,9 @@ def test_sample_parties_pass():
         assert check_solvability(kit.skeleton).ok
         assert not moderate_kit(kit)
         if tone == "adult":
-            assert "affair" in kit.opening.lower()
+            assert "too knowing" in kit.opening.lower()
         else:
-            assert "affair" not in kit.opening.lower()
+            assert "too knowing" not in kit.opening.lower()
 
 
 @pytest.mark.parametrize("theme", THEME_LIST)

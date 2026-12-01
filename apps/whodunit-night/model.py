@@ -16,7 +16,7 @@ FOUND_AT = 21 * 60 + 20
 
 AGE_RANGES = ("18-24", "25-34", "35-44", "45-54", "55-64", "65+")
 TONES = ("adult", "tamer")
-DEFAULT_TONE = "adult"
+DEFAULT_TONE = "tamer"
 
 
 def clock_label(minutes: int) -> str:

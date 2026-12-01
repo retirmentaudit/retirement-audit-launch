@@ -106,7 +106,7 @@ def _fonts(pdf: _Book) -> None:
 
 def document_lines(kit: Kit) -> list[str]:
     """Every string the PDF draws, in order. Tests read this. The PDF draws the same fields."""
-    tone = "Naughty tone. Adults 18+." if kit.skeleton.tone == "adult" else "Less naughty tone. Adults 18+."
+    tone = "Cheeky party humor. 18+." if kit.skeleton.tone == "adult" else "PG-13. 18+."
     lines = [
         "Whodunit Night",
         kit.skeleton.theme_title,
@@ -163,7 +163,7 @@ def build_pdf(kit: Kit) -> bytes:
     pdf.set_margins(14, 14, 14)
     _fonts(pdf)
     pdf.set_title("Whodunit Night")
-    tone = "Naughty tone · adults 18+" if kit.skeleton.tone == "adult" else "Less naughty tone · adults 18+"
+    tone = "Cheeky party humor · 18+" if kit.skeleton.tone == "adult" else "PG-13 · 18+"
 
     start = pdf.page_no() + 1
     pdf.start("WHODUNIT NIGHT")
