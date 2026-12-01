@@ -1,0 +1,740 @@
+{
+  "summary": {
+    "tone": "tamer",
+    "seed": 29,
+    "theme": "The Last Snow at Stag Glass Lodge",
+    "solvability_ok": true,
+    "culprit_role": "Hugh Cabin",
+    "culprit_played_by": "Alex",
+    "eliminated": [
+      "Bridie Cole",
+      "Warden Holt",
+      "Paget Snow",
+      "Lottie Pike"
+    ],
+    "opening": "Snow boxed in Stag Glass Lodge, a fictional place, and Ida Glass was going to sign the deed at nine. The fire was loud. At 9:17 the mezzanine lamp went out. At 9:20 Ida was on the map mezzanine and would not wake up. This is a game. The people at your table have not done this.\n\nThe host asked for this mood, played as fiction: a snowed-in dinner with sharp, kind jokes.\n\nLess naughty tone. Sharp, not explicit, and still only for adults.\n\nThis is fiction for party fun; no guest has actually done anything; any resemblance is for laughs. AI-assisted.",
+    "cast": [
+      {
+        "played_by": "Alex",
+        "role": "Hugh Cabin",
+        "hook": "Says he is the night clerk's cousin."
+      },
+      {
+        "played_by": "Blair",
+        "role": "Bridie Cole",
+        "hook": "Retired from a mountain no one can find."
+      },
+      {
+        "played_by": "Casey",
+        "role": "Warden Holt",
+        "hook": "Keeps the keys and the quiet."
+      },
+      {
+        "played_by": "Drew",
+        "role": "Paget Snow",
+        "hook": "Tells fortunes by the fire."
+      },
+      {
+        "played_by": "Eden",
+        "role": "Lottie Pike",
+        "hook": "Reads the paperwork out loud."
+      }
+    ],
+    "preview": "Snow boxed in Stag Glass Lodge, a fictional place, and Ida Glass was going to sign the deed at nine. The fire was loud. At 9:17 the mezzanine lamp went out. At 9:20 Ida was on the map mezzanine and would not wake up. This is a game. The people at your table have not done this.\n\nThe host asked for this mood, played as fiction: a snowed-in dinner with sharp, kind jokes.\n\nLess naughty tone. Sharp, not explicit, and still only for adults.\n\nThis is fiction for party fun; no guest has actually done anything; any resemblance is for laughs. AI-assisted.\n\nAlex is playing Hugh Cabin. Says he is the night clerk's cousin.\nBlair is playing Bridie Cole. Retired from a mountain no one can find.\nCasey is playing Warden Holt. Keeps the keys and the quiet.\nDrew is playing Paget Snow. Tells fortunes by the fire.\nEden is playing Lottie Pike. Reads the paperwork out loud."
+  },
+  "kit": {
+    "party": {
+      "theme_id": "lodge",
+      "vibe": "a snowed-in dinner with sharp, kind jokes",
+      "tone": "tamer",
+      "guests": [
+        {
+          "slot": 1,
+          "name": "Alex",
+          "age_range": "25-34",
+          "trait": "brings a crossword"
+        },
+        {
+          "slot": 2,
+          "name": "Blair",
+          "age_range": "35-44",
+          "trait": "always brings soup"
+        },
+        {
+          "slot": 3,
+          "name": "Casey",
+          "age_range": "45-54",
+          "trait": "names every dog"
+        },
+        {
+          "slot": 4,
+          "name": "Drew",
+          "age_range": "18-24",
+          "trait": "wears two scarves"
+        },
+        {
+          "slot": 5,
+          "name": "Eden",
+          "age_range": "65+",
+          "trait": "tells a story about a lake"
+        }
+      ],
+      "victim_mode": "npc",
+      "victim_slot": null,
+      "host_attested": true,
+      "guests_attested": true,
+      "warning_acked": false
+    },
+    "skeleton": {
+      "seed": 29,
+      "theme_id": "lodge",
+      "theme_title": "The Last Snow at Stag Glass Lodge",
+      "tone": "tamer",
+      "victim_id": "victim",
+      "culprit_id": "g1",
+      "motive": "Hugh Cabin is the only name the lodge deed cuts out tonight",
+      "means": "the mezzanine lamp chain, unhooked so the lamp dropped on a mark only one person set",
+      "opportunity": "Hugh Cabin was in the map mezzanine from 9:11 p.m. to 9:19 p.m., while every other suspect was signed into the mudroom boot-log.",
+      "window": [
+        1270,
+        1285
+      ],
+      "scene": "map mezzanine",
+      "alibi_place": "mudroom boot-log",
+      "alibi_keeper": "the night clerk",
+      "characters": [
+        {
+          "id": "g1",
+          "guest_slot": 1,
+          "guest_name": "Alex",
+          "age_range": "25-34",
+          "trait": "brings a crossword",
+          "role_name": "Hugh Cabin",
+          "costume": "boots and a borrowed tie",
+          "hook": "Says he is the night clerk's cousin.",
+          "want": "Avoid a call to the real clerk.",
+          "secret_tamer": "You are not the cousin.",
+          "secret_adult": "You forged the cousin note to get a room key.",
+          "is_culprit": true,
+          "is_victim": false,
+          "is_suspect": true
+        },
+        {
+          "id": "g2",
+          "guest_slot": 2,
+          "guest_name": "Blair",
+          "age_range": "35-44",
+          "trait": "always brings soup",
+          "role_name": "Bridie Cole",
+          "costume": "a clean ranger hat",
+          "hook": "Retired from a mountain no one can find.",
+          "want": "Get Ida's introduction.",
+          "secret_tamer": "You hiked one easy trail.",
+          "secret_adult": "The ranger story covers a tab at the lodge bar.",
+          "is_culprit": false,
+          "is_victim": false,
+          "is_suspect": true
+        },
+        {
+          "id": "g3",
+          "guest_slot": 3,
+          "guest_name": "Casey",
+          "age_range": "45-54",
+          "trait": "names every dog",
+          "role_name": "Warden Holt",
+          "costume": "a wool coat and a lodge key",
+          "hook": "Keeps the keys and the quiet.",
+          "want": "Stay on the deed.",
+          "secret_tamer": "You copied the key list and lost a line.",
+          "secret_adult": "You are sleeping with Ida's spouse and the walls are thin.",
+          "is_culprit": false,
+          "is_victim": false,
+          "is_suspect": true
+        },
+        {
+          "id": "g4",
+          "guest_slot": 4,
+          "guest_name": "Drew",
+          "age_range": "18-24",
+          "trait": "wears two scarves",
+          "role_name": "Paget Snow",
+          "costume": "a cape over long johns",
+          "hook": "Tells fortunes by the fire.",
+          "want": "Hide the slips.",
+          "secret_tamer": "The fortunes are last year's.",
+          "secret_adult": "The slips are bets on who leaves together.",
+          "is_culprit": false,
+          "is_victim": false,
+          "is_suspect": true
+        },
+        {
+          "id": "g5",
+          "guest_slot": 5,
+          "guest_name": "Eden",
+          "age_range": "65+",
+          "trait": "tells a story about a lake",
+          "role_name": "Lottie Pike",
+          "costume": "flannel and a deed folder",
+          "hook": "Reads the paperwork out loud.",
+          "want": "Be the one who reads it.",
+          "secret_tamer": "You skipped two pages on purpose.",
+          "secret_adult": "The folder includes a fake affair you were going to announce.",
+          "is_culprit": false,
+          "is_victim": false,
+          "is_suspect": true
+        },
+        {
+          "id": "victim",
+          "guest_slot": null,
+          "guest_name": null,
+          "age_range": null,
+          "trait": "",
+          "role_name": "Ida Glass",
+          "costume": "",
+          "hook": "the fictional owner of a lodge that is not a real hotel",
+          "want": "",
+          "secret_tamer": "",
+          "secret_adult": "",
+          "is_culprit": false,
+          "is_victim": true,
+          "is_suspect": false
+        }
+      ],
+      "clues": [
+        {
+          "id": "alibi-g2",
+          "round": 3,
+          "kind": "eliminates",
+          "dimension": "alibi",
+          "rules_out": [
+            "g2"
+          ],
+          "points_at": null,
+          "holder": "g3",
+          "when_minutes": 1272,
+          "where": "alibi",
+          "source_is_npc": true,
+          "fact": "Bridie Cole is in the mudroom boot-log book at 9:12 p.m.. the night clerk, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Bridie Cole."
+        },
+        {
+          "id": "alibi-g3",
+          "round": 3,
+          "kind": "eliminates",
+          "dimension": "alibi",
+          "rules_out": [
+            "g3"
+          ],
+          "points_at": null,
+          "holder": "g4",
+          "when_minutes": 1272,
+          "where": "alibi",
+          "source_is_npc": true,
+          "fact": "Warden Holt is in the mudroom boot-log book at 9:12 p.m.. the night clerk, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Warden Holt."
+        },
+        {
+          "id": "alibi-g4",
+          "round": 1,
+          "kind": "eliminates",
+          "dimension": "alibi",
+          "rules_out": [
+            "g4"
+          ],
+          "points_at": null,
+          "holder": "g5",
+          "when_minutes": 1272,
+          "where": "alibi",
+          "source_is_npc": true,
+          "fact": "Paget Snow is in the mudroom boot-log book at 9:12 p.m.. the night clerk, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Paget Snow."
+        },
+        {
+          "id": "alibi-g5",
+          "round": 2,
+          "kind": "eliminates",
+          "dimension": "alibi",
+          "rules_out": [
+            "g5"
+          ],
+          "points_at": null,
+          "holder": "g1",
+          "when_minutes": 1272,
+          "where": "alibi",
+          "source_is_npc": true,
+          "fact": "Lottie Pike is in the mudroom boot-log book at 9:12 p.m.. the night clerk, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Lottie Pike."
+        },
+        {
+          "id": "herring-g2",
+          "round": 1,
+          "kind": "red_herring",
+          "dimension": "object",
+          "rules_out": [],
+          "points_at": "g2",
+          "holder": "g5",
+          "when_minutes": 1240,
+          "where": "before",
+          "source_is_npc": true,
+          "fact": "A mitten marked for Bridie Cole was in the map mezzanine. It was left at 8:40 p.m., before the window, during a delivery the the night clerk noted. It does not put Bridie Cole in the map mezzanine during the window."
+        },
+        {
+          "id": "herring-g3",
+          "round": 1,
+          "kind": "red_herring",
+          "dimension": "object",
+          "rules_out": [],
+          "points_at": "g3",
+          "holder": "g1",
+          "when_minutes": 1240,
+          "where": "before",
+          "source_is_npc": true,
+          "fact": "A mitten marked for Warden Holt was in the map mezzanine. It was left at 8:40 p.m., before the window, during a delivery the the night clerk noted. It does not put Warden Holt in the map mezzanine during the window."
+        },
+        {
+          "id": "support-means",
+          "round": 2,
+          "kind": "supports",
+          "dimension": "means",
+          "rules_out": [],
+          "points_at": "g1",
+          "holder": "g2",
+          "when_minutes": 1266,
+          "where": "paper",
+          "source_is_npc": true,
+          "fact": "The means was the mezzanine lamp chain, unhooked so the lamp dropped on a mark only one person set. The tag is signed out to Hugh Cabin. the night clerk, who is not a guest, logged it from 9:06 p.m. to 9:19 p.m.. No other guest is on that tag."
+        },
+        {
+          "id": "support-opportunity",
+          "round": 3,
+          "kind": "supports",
+          "dimension": "opportunity",
+          "rules_out": [],
+          "points_at": "g1",
+          "holder": "g3",
+          "when_minutes": 1271,
+          "where": "scene",
+          "source_is_npc": true,
+          "fact": "The automatic camera at the map mezzanine, which is not a guest, shows Hugh Cabin entering at 9:11 p.m. and leaving at 9:19 p.m.. No other suspect is in that doorway between 9:10 p.m. and 9:25 p.m.."
+        },
+        {
+          "id": "support-motive",
+          "round": 3,
+          "kind": "supports",
+          "dimension": "motive",
+          "rules_out": [],
+          "points_at": "g1",
+          "holder": "g4",
+          "when_minutes": null,
+          "where": "paper",
+          "source_is_npc": true,
+          "fact": "Hugh Cabin is the only name the lodge deed cuts out tonight. The draft is a document in the map mezzanine, not a guest's word. It names Hugh Cabin and nobody else at the table."
+        },
+        {
+          "id": "color-g1-3",
+          "round": 3,
+          "kind": "color",
+          "dimension": "color",
+          "rules_out": [],
+          "points_at": null,
+          "holder": "g1",
+          "when_minutes": null,
+          "where": "none",
+          "source_is_npc": false,
+          "fact": "You notice nothing that moves the window. The room is loud. This card does not clear or accuse Hugh Cabin or anyone else."
+        },
+        {
+          "id": "color-g2-1",
+          "round": 1,
+          "kind": "color",
+          "dimension": "color",
+          "rules_out": [],
+          "points_at": null,
+          "holder": "g2",
+          "when_minutes": null,
+          "where": "none",
+          "source_is_npc": false,
+          "fact": "You notice nothing that moves the window. The room is loud. This card does not clear or accuse Bridie Cole or anyone else."
+        },
+        {
+          "id": "color-g2-3",
+          "round": 3,
+          "kind": "color",
+          "dimension": "color",
+          "rules_out": [],
+          "points_at": null,
+          "holder": "g2",
+          "when_minutes": null,
+          "where": "none",
+          "source_is_npc": false,
+          "fact": "You notice nothing that moves the window. The room is loud. This card does not clear or accuse Bridie Cole or anyone else."
+        },
+        {
+          "id": "color-g3-1",
+          "round": 1,
+          "kind": "color",
+          "dimension": "color",
+          "rules_out": [],
+          "points_at": null,
+          "holder": "g3",
+          "when_minutes": null,
+          "where": "none",
+          "source_is_npc": false,
+          "fact": "You notice nothing that moves the window. The room is loud. This card does not clear or accuse Warden Holt or anyone else."
+        },
+        {
+          "id": "color-g3-2",
+          "round": 2,
+          "kind": "color",
+          "dimension": "color",
+          "rules_out": [],
+          "points_at": null,
+          "holder": "g3",
+          "when_minutes": null,
+          "where": "none",
+          "source_is_npc": false,
+          "fact": "You notice nothing that moves the window. The room is loud. This card does not clear or accuse Warden Holt or anyone else."
+        },
+        {
+          "id": "color-g4-1",
+          "round": 1,
+          "kind": "color",
+          "dimension": "color",
+          "rules_out": [],
+          "points_at": null,
+          "holder": "g4",
+          "when_minutes": null,
+          "where": "none",
+          "source_is_npc": false,
+          "fact": "You notice nothing that moves the window. The room is loud. This card does not clear or accuse Paget Snow or anyone else."
+        },
+        {
+          "id": "color-g4-2",
+          "round": 2,
+          "kind": "color",
+          "dimension": "color",
+          "rules_out": [],
+          "points_at": null,
+          "holder": "g4",
+          "when_minutes": null,
+          "where": "none",
+          "source_is_npc": false,
+          "fact": "You notice nothing that moves the window. The room is loud. This card does not clear or accuse Paget Snow or anyone else."
+        },
+        {
+          "id": "color-g5-2",
+          "round": 2,
+          "kind": "color",
+          "dimension": "color",
+          "rules_out": [],
+          "points_at": null,
+          "holder": "g5",
+          "when_minutes": null,
+          "where": "none",
+          "source_is_npc": false,
+          "fact": "You notice nothing that moves the window. The room is loud. This card does not clear or accuse Lottie Pike or anyone else."
+        },
+        {
+          "id": "color-g5-3",
+          "round": 3,
+          "kind": "color",
+          "dimension": "color",
+          "rules_out": [],
+          "points_at": null,
+          "holder": "g5",
+          "when_minutes": null,
+          "where": "none",
+          "source_is_npc": false,
+          "fact": "You notice nothing that moves the window. The room is loud. This card does not clear or accuse Lottie Pike or anyone else."
+        }
+      ],
+      "timeline": [
+        {
+          "clock_minutes": 1240,
+          "where": "before",
+          "actor_id": null,
+          "fact": "A delivery reached the map mezzanine at 8:40 p.m.."
+        },
+        {
+          "clock_minutes": 1266,
+          "where": "paper",
+          "actor_id": "g1",
+          "fact": "The means tag left with Hugh Cabin at 9:06 p.m.."
+        },
+        {
+          "clock_minutes": 1271,
+          "where": "scene",
+          "actor_id": "g1",
+          "fact": "Hugh Cabin entered the map mezzanine at 9:11 p.m.."
+        },
+        {
+          "clock_minutes": 1279,
+          "where": "scene",
+          "actor_id": "g1",
+          "fact": "Hugh Cabin left the map mezzanine at 9:19 p.m.."
+        },
+        {
+          "clock_minutes": 1280,
+          "where": "scene",
+          "actor_id": "victim",
+          "fact": "Ida Glass was found at 9:20 p.m. and would not wake up."
+        },
+        {
+          "clock_minutes": 1272,
+          "where": "alibi",
+          "actor_id": "g2",
+          "fact": "Bridie Cole is in the mudroom boot-log book at 9:12 p.m.."
+        },
+        {
+          "clock_minutes": 1272,
+          "where": "alibi",
+          "actor_id": "g3",
+          "fact": "Warden Holt is in the mudroom boot-log book at 9:12 p.m.."
+        },
+        {
+          "clock_minutes": 1272,
+          "where": "alibi",
+          "actor_id": "g4",
+          "fact": "Paget Snow is in the mudroom boot-log book at 9:12 p.m.."
+        },
+        {
+          "clock_minutes": 1272,
+          "where": "alibi",
+          "actor_id": "g5",
+          "fact": "Lottie Pike is in the mudroom boot-log book at 9:12 p.m.."
+        }
+      ]
+    },
+    "opening": "Snow boxed in Stag Glass Lodge, a fictional place, and Ida Glass was going to sign the deed at nine. The fire was loud. At 9:17 the mezzanine lamp went out. At 9:20 Ida was on the map mezzanine and would not wake up. This is a game. The people at your table have not done this.\n\nThe host asked for this mood, played as fiction: a snowed-in dinner with sharp, kind jokes.\n\nLess naughty tone. Sharp, not explicit, and still only for adults.\n\nThis is fiction for party fun; no guest has actually done anything; any resemblance is for laughs. AI-assisted.",
+    "sheets": [
+      {
+        "character_id": "g1",
+        "role_name": "Hugh Cabin",
+        "played_by": "Alex",
+        "hook": "Says he is the night clerk's cousin.",
+        "costume": "boots and a borrowed tie",
+        "want": "Avoid a call to the real clerk.",
+        "secret": "You did it, in the game. The person playing you (Alex) did not. Means: the mezzanine lamp chain, unhooked so the lamp dropped on a mark only one person set. Motive: Hugh Cabin is the only name the lodge deed cuts out tonight. Do not confess until the host reads the reveal. If someone accuses you early, ask for the next round.",
+        "knows": "You were in the map mezzanine from 9:10 p.m. onward and you are not in the mudroom boot-log book. You know the means. No one else did it.",
+        "delivery": "Deny it politely.",
+        "trait_line": "Inside joke, played as fiction and not a real event: the character Hugh Cabin is teased with this line the host supplied: \"brings a crossword\". Alex has not done this.",
+        "is_culprit": true,
+        "is_victim": false
+      },
+      {
+        "character_id": "g2",
+        "role_name": "Bridie Cole",
+        "played_by": "Blair",
+        "hook": "Retired from a mountain no one can find.",
+        "costume": "a clean ranger hat",
+        "want": "Get Ida's introduction.",
+        "secret": "You hiked one easy trail. This is the character's secret, not something Blair did.",
+        "knows": "You were signed into the mudroom boot-log at 9:12 p.m. by the night clerk, who is not a guest. You know your own secret. You do not know who did it.",
+        "delivery": "Act helpful.",
+        "trait_line": "Inside joke, played as fiction and not a real event: the character Bridie Cole is teased with this line the host supplied: \"always brings soup\". Blair has not done this.",
+        "is_culprit": false,
+        "is_victim": false
+      },
+      {
+        "character_id": "g3",
+        "role_name": "Warden Holt",
+        "played_by": "Casey",
+        "hook": "Keeps the keys and the quiet.",
+        "costume": "a wool coat and a lodge key",
+        "want": "Stay on the deed.",
+        "secret": "You copied the key list and lost a line. This is the character's secret, not something Casey did.",
+        "knows": "You were signed into the mudroom boot-log at 9:12 p.m. by the night clerk, who is not a guest. You know your own secret. You do not know who did it.",
+        "delivery": "Look offended, then laugh.",
+        "trait_line": "Inside joke, played as fiction and not a real event: the character Warden Holt is teased with this line the host supplied: \"names every dog\". Casey has not done this.",
+        "is_culprit": false,
+        "is_victim": false
+      },
+      {
+        "character_id": "g4",
+        "role_name": "Paget Snow",
+        "played_by": "Drew",
+        "hook": "Tells fortunes by the fire.",
+        "costume": "a cape over long johns",
+        "want": "Hide the slips.",
+        "secret": "The fortunes are last year's. This is the character's secret, not something Drew did.",
+        "knows": "You were signed into the mudroom boot-log at 9:12 p.m. by the night clerk, who is not a guest. You know your own secret. You do not know who did it.",
+        "delivery": "Ask one careful question.",
+        "trait_line": "Inside joke, played as fiction and not a real event: the character Paget Snow is teased with this line the host supplied: \"wears two scarves\". Drew has not done this.",
+        "is_culprit": false,
+        "is_victim": false
+      },
+      {
+        "character_id": "g5",
+        "role_name": "Lottie Pike",
+        "played_by": "Eden",
+        "hook": "Reads the paperwork out loud.",
+        "costume": "flannel and a deed folder",
+        "want": "Be the one who reads it.",
+        "secret": "You skipped two pages on purpose. This is the character's secret, not something Eden did.",
+        "knows": "You were signed into the mudroom boot-log at 9:12 p.m. by the night clerk, who is not a guest. You know your own secret. You do not know who did it.",
+        "delivery": "Change the subject to the toast.",
+        "trait_line": "Inside joke, played as fiction and not a real event: the character Lottie Pike is teased with this line the host supplied: \"tells a story about a lake\". Eden has not done this.",
+        "is_culprit": false,
+        "is_victim": false
+      }
+    ],
+    "packets": [
+      {
+        "character_id": "g1",
+        "played_by": "Alex",
+        "role_name": "Hugh Cabin",
+        "rounds": [
+          [
+            1,
+            [
+              "Read this when round 1 starts. A mitten marked for Warden Holt was in the map mezzanine. It was left at 8:40 p.m., before the window, during a delivery the the night clerk noted. It does not put Warden Holt in the map mezzanine during the window. This card is fiction for the game."
+            ]
+          ],
+          [
+            2,
+            [
+              "Read this when round 2 starts. Lottie Pike is in the mudroom boot-log book at 9:12 p.m.. the night clerk, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Lottie Pike. This card is fiction for the game."
+            ]
+          ],
+          [
+            3,
+            [
+              "Read this when round 3 starts. You notice nothing that moves the window. The room is loud. This card does not clear or accuse Hugh Cabin or anyone else. This card is fiction for the game."
+            ]
+          ]
+        ]
+      },
+      {
+        "character_id": "g2",
+        "played_by": "Blair",
+        "role_name": "Bridie Cole",
+        "rounds": [
+          [
+            1,
+            [
+              "Read this when round 1 starts. You notice nothing that moves the window. The room is loud. This card does not clear or accuse Bridie Cole or anyone else. This card is fiction for the game."
+            ]
+          ],
+          [
+            2,
+            [
+              "Read this when round 2 starts. The means was the mezzanine lamp chain, unhooked so the lamp dropped on a mark only one person set. The tag is signed out to Hugh Cabin. the night clerk, who is not a guest, logged it from 9:06 p.m. to 9:19 p.m.. No other guest is on that tag. This card is fiction for the game."
+            ]
+          ],
+          [
+            3,
+            [
+              "Read this when round 3 starts. You notice nothing that moves the window. The room is loud. This card does not clear or accuse Bridie Cole or anyone else. This card is fiction for the game."
+            ]
+          ]
+        ]
+      },
+      {
+        "character_id": "g3",
+        "played_by": "Casey",
+        "role_name": "Warden Holt",
+        "rounds": [
+          [
+            1,
+            [
+              "Read this when round 1 starts. You notice nothing that moves the window. The room is loud. This card does not clear or accuse Warden Holt or anyone else. This card is fiction for the game."
+            ]
+          ],
+          [
+            2,
+            [
+              "Read this when round 2 starts. You notice nothing that moves the window. The room is loud. This card does not clear or accuse Warden Holt or anyone else. This card is fiction for the game."
+            ]
+          ],
+          [
+            3,
+            [
+              "Read this when round 3 starts. Bridie Cole is in the mudroom boot-log book at 9:12 p.m.. the night clerk, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Bridie Cole. This card is fiction for the game.",
+              "Read this when round 3 starts. The automatic camera at the map mezzanine, which is not a guest, shows Hugh Cabin entering at 9:11 p.m. and leaving at 9:19 p.m.. No other suspect is in that doorway between 9:10 p.m. and 9:25 p.m.. This card is fiction for the game."
+            ]
+          ]
+        ]
+      },
+      {
+        "character_id": "g4",
+        "played_by": "Drew",
+        "role_name": "Paget Snow",
+        "rounds": [
+          [
+            1,
+            [
+              "Read this when round 1 starts. You notice nothing that moves the window. The room is loud. This card does not clear or accuse Paget Snow or anyone else. This card is fiction for the game."
+            ]
+          ],
+          [
+            2,
+            [
+              "Read this when round 2 starts. You notice nothing that moves the window. The room is loud. This card does not clear or accuse Paget Snow or anyone else. This card is fiction for the game."
+            ]
+          ],
+          [
+            3,
+            [
+              "Read this when round 3 starts. Warden Holt is in the mudroom boot-log book at 9:12 p.m.. the night clerk, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Warden Holt. This card is fiction for the game.",
+              "Read this when round 3 starts. Hugh Cabin is the only name the lodge deed cuts out tonight. The draft is a document in the map mezzanine, not a guest's word. It names Hugh Cabin and nobody else at the table. This card is fiction for the game."
+            ]
+          ]
+        ]
+      },
+      {
+        "character_id": "g5",
+        "played_by": "Eden",
+        "role_name": "Lottie Pike",
+        "rounds": [
+          [
+            1,
+            [
+              "Read this when round 1 starts. Paget Snow is in the mudroom boot-log book at 9:12 p.m.. the night clerk, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Paget Snow. This card is fiction for the game.",
+              "Read this when round 1 starts. A mitten marked for Bridie Cole was in the map mezzanine. It was left at 8:40 p.m., before the window, during a delivery the the night clerk noted. It does not put Bridie Cole in the map mezzanine during the window. This card is fiction for the game."
+            ]
+          ],
+          [
+            2,
+            [
+              "Read this when round 2 starts. You notice nothing that moves the window. The room is loud. This card does not clear or accuse Lottie Pike or anyone else. This card is fiction for the game."
+            ]
+          ],
+          [
+            3,
+            [
+              "Read this when round 3 starts. You notice nothing that moves the window. The room is loud. This card does not clear or accuse Lottie Pike or anyone else. This card is fiction for the game."
+            ]
+          ]
+        ]
+      }
+    ],
+    "host_sections": [
+      [
+        "Before you start",
+        "Less naughty is a PG-13 tone: sharp banter, no graphic violence, and no explicit scenes. It is still fiction for adults, and everyone at the table still has to be 18 or older. This is fiction for party fun; no guest has actually done anything; any resemblance is for laughs. AI-assisted. Print the character booklets single-sided and hand each player only their own page. Keep this host guide and the last page for yourself. The trouble in the story happens between 9:10 p.m. to 9:25 p.m.. Do not read the solution aloud until after the vote."
+      ],
+      [
+        "Timing",
+        "Give the room about 10 minutes for costumes, the rules, and the opening. Run three rounds of about 15 minutes. In each round, every investigator reads only that round of their packet. Then let them argue. After round three, take a vote, and only then read the reveal."
+      ],
+      [
+        "How to run the rounds",
+        "If someone solves it early, let them argue and still play the remaining rounds. The last round is what removes the framed characters. Players may edit nothing on the night except their own performance. Ages are not printed on the booklets."
+      ],
+      [
+        "If the kit is unusable",
+        "If a kit is broken or unusable, regenerate it free from the app. If the new kit is still unusable, email retirementaudit@gmail.com and we will refund the $19. The checked answer has 7 steps and is on the last page."
+      ]
+    ],
+    "reveal_script": "Read this only after the vote.\n\nThe character who did it is Hugh Cabin, played by Alex. Alex has not done this. It is a part in a game.\n\nMotive: Hugh Cabin is the only name the lodge deed cuts out tonight.\n\nMeans: the mezzanine lamp chain, unhooked so the lamp dropped on a mark only one person set.\n\nOpportunity: Hugh Cabin was in the map mezzanine from 9:11 p.m. to 9:19 p.m., while every other suspect was signed into the mudroom boot-log..\n\nCleared: Bridie Cole (played by Blair). Bridie Cole is in the mudroom boot-log book at 9:12 p.m.. the night clerk, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Bridie Cole.\n\nCleared: Warden Holt (played by Casey). Warden Holt is in the mudroom boot-log book at 9:12 p.m.. the night clerk, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Warden Holt.\n\nCleared: Paget Snow (played by Drew). Paget Snow is in the mudroom boot-log book at 9:12 p.m.. the night clerk, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Paget Snow.\n\nCleared: Lottie Pike (played by Eden). Lottie Pike is in the mudroom boot-log book at 9:12 p.m.. the night clerk, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Lottie Pike.\n\nRed herring set aside: A mitten marked for Bridie Cole was in the map mezzanine. It was left at 8:40 p.m., before the window, during a delivery the the night clerk noted. It does not put Bridie Cole in the map mezzanine during the window. Bridie Cole is still cleared by an independent alibi.\n\nRed herring set aside: A mitten marked for Warden Holt was in the map mezzanine. It was left at 8:40 p.m., before the window, during a delivery the the night clerk noted. It does not put Warden Holt in the map mezzanine during the window. Warden Holt is still cleared by an independent alibi.\n\nLeft standing: Hugh Cabin (played by Alex). The means was the mezzanine lamp chain, unhooked so the lamp dropped on a mark only one person set. The tag is signed out to Hugh Cabin. the night clerk, who is not a guest, logged it from 9:06 p.m. to 9:19 p.m.. No other guest is on that tag. The automatic camera at the map mezzanine, which is not a guest, shows Hugh Cabin entering at 9:11 p.m. and leaving at 9:19 p.m.. No other suspect is in that doorway between 9:10 p.m. and 9:25 p.m.. Hugh Cabin is the only name the lodge deed cuts out tonight. The draft is a document in the map mezzanine, not a guest's word. It names Hugh Cabin and nobody else at the table.\n\nThis is fiction for party fun; no guest has actually done anything; any resemblance is for laughs.\n\nAI-assisted.",
+    "solution_steps": [
+      "Cleared: Bridie Cole (played by Blair). Bridie Cole is in the mudroom boot-log book at 9:12 p.m.. the night clerk, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Bridie Cole.",
+      "Cleared: Warden Holt (played by Casey). Warden Holt is in the mudroom boot-log book at 9:12 p.m.. the night clerk, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Warden Holt.",
+      "Cleared: Paget Snow (played by Drew). Paget Snow is in the mudroom boot-log book at 9:12 p.m.. the night clerk, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Paget Snow.",
+      "Cleared: Lottie Pike (played by Eden). Lottie Pike is in the mudroom boot-log book at 9:12 p.m.. the night clerk, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Lottie Pike.",
+      "Red herring set aside: A mitten marked for Bridie Cole was in the map mezzanine. It was left at 8:40 p.m., before the window, during a delivery the the night clerk noted. It does not put Bridie Cole in the map mezzanine during the window. Bridie Cole is still cleared by an independent alibi.",
+      "Red herring set aside: A mitten marked for Warden Holt was in the map mezzanine. It was left at 8:40 p.m., before the window, during a delivery the the night clerk noted. It does not put Warden Holt in the map mezzanine during the window. Warden Holt is still cleared by an independent alibi.",
+      "Left standing: Hugh Cabin (played by Alex). The means was the mezzanine lamp chain, unhooked so the lamp dropped on a mark only one person set. The tag is signed out to Hugh Cabin. the night clerk, who is not a guest, logged it from 9:06 p.m. to 9:19 p.m.. No other guest is on that tag. The automatic camera at the map mezzanine, which is not a guest, shows Hugh Cabin entering at 9:11 p.m. and leaving at 9:19 p.m.. No other suspect is in that doorway between 9:10 p.m. and 9:25 p.m.. Hugh Cabin is the only name the lodge deed cuts out tonight. The draft is a document in the map mezzanine, not a guest's word. It names Hugh Cabin and nobody else at the table."
+    ],
+    "disclaimer": "This is fiction for party fun; no guest has actually done anything; any resemblance is for laughs.",
+    "ai_label": "AI-assisted.",
+    "prose_source": "template",
+    "seed": 29
+  }
+}

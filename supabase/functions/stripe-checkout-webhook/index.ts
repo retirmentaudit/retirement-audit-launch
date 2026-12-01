@@ -38,9 +38,12 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ received: true, ignored: "missing user" }), { status: 200 });
   }
 
-  // Loan Plan Audit writes public.unlocks. It must not flip Retirement Audit's is_paid_user.
+  // These products write public.unlocks. They must not flip Retirement Audit's is_paid_user.
   if (session.metadata?.product === "loan_plan_audit") {
     return await unlockLoanPlanAudit(userId, session);
+  }
+  if (session.metadata?.product === "whodunit_night") {
+    return await unlockOneTimeProduct(userId, session, "whodunit_night", 1900);
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
@@ -88,17 +91,26 @@ Deno.serve(async (req) => {
 });
 
 async function unlockLoanPlanAudit(userId: string, session: { id: string; customer?: unknown }) {
+  return await unlockOneTimeProduct(userId, session, "loan_plan_audit", 900);
+}
+
+async function unlockOneTimeProduct(
+  userId: string,
+  session: { id: string; customer?: unknown },
+  product: string,
+  amountCents: number,
+) {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
   const existing = await fetch(
-    `${supabaseUrl}/rest/v1/unlocks?user_id=eq.${encodeURIComponent(userId)}&product=eq.loan_plan_audit&select=stripe_checkout_session_id`,
+    `${supabaseUrl}/rest/v1/unlocks?user_id=eq.${encodeURIComponent(userId)}&product=eq.${encodeURIComponent(product)}&select=stripe_checkout_session_id`,
     { headers },
   );
   const rows = await existing.json();
   const row = Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
   if (row && row.stripe_checkout_session_id === session.id) {
-    return new Response(JSON.stringify({ received: true, already_unlocked: true, product: "loan_plan_audit" }), {
+    return new Response(JSON.stringify({ received: true, already_unlocked: true, product }), {
       status: 200,
     });
   }
@@ -111,15 +123,15 @@ async function unlockLoanPlanAudit(userId: string, session: { id: string; custom
     },
     body: JSON.stringify({
       user_id: userId,
-      product: "loan_plan_audit",
+      product,
       stripe_checkout_session_id: session.id,
       stripe_customer_id: typeof session.customer === "string" ? session.customer : null,
-      amount_cents: 900,
+      amount_cents: amountCents,
       paid_at: new Date().toISOString(),
     }),
   });
   if (!saved.ok) {
     return new Response("Unlock update failed", { status: 500 });
   }
-  return new Response(JSON.stringify({ received: true, unlocked: true, product: "loan_plan_audit" }), { status: 200 });
+  return new Response(JSON.stringify({ received: true, unlocked: true, product }), { status: 200 });
 }
