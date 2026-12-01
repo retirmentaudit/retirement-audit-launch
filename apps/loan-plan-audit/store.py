@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import csv
 import hashlib
+import io
 import json
 
 from engine import AuditResult, PlanResult, ScenarioInput, scenario_to_dict
@@ -60,6 +62,28 @@ def scenario_row(user_id: str, name: str, scenario: ScenarioInput, audit: AuditR
         "created_at": now_iso,
         "updated_at": now_iso,
     }
+
+
+def plans_csv(plans: list[PlanResult]) -> str:
+    """Spreadsheet of the report the buyer just unlocked."""
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(
+        ["plan", "eligible", "first_year_monthly", "total_paid", "interest_paid", "end_date", "end_reason"]
+    )
+    for plan in plans:
+        writer.writerow(
+            [
+                plan.label,
+                "yes" if plan.eligible else "no",
+                "" if plan.first_year_monthly is None else plan.first_year_monthly,
+                "" if plan.total_paid is None else plan.total_paid,
+                "" if plan.interest_paid is None else plan.interest_paid,
+                plan.end_date or "",
+                plan.end_reason or "",
+            ]
+        )
+    return buffer.getvalue()
 
 
 def scenario_fingerprint(scenario: ScenarioInput) -> str:

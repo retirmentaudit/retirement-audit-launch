@@ -168,9 +168,19 @@ div.stButton > button[data-testid="stBaseButton-primary"] {
   font-weight: 700 !important;
 }
 div.stButton > button[kind="primary"] *,
-div.stButton > button[data-testid="stBaseButton-primary"] * {
+div.stButton > button[data-testid="stBaseButton-primary"] *,
+div.stDownloadButton > button[kind="primary"],
+div.stDownloadButton > button[kind="primary"] *,
+div.stDownloadButton > button[data-testid="stBaseButton-primary"],
+div.stDownloadButton > button[data-testid="stBaseButton-primary"] * {
   color: #ffffff !important;
   -webkit-text-fill-color: #ffffff !important;
+}
+div.stDownloadButton > button[kind="primary"],
+div.stDownloadButton > button[data-testid="stBaseButton-primary"] {
+  background: #0B1F3A !important;
+  border: none !important;
+  border-radius: 12px !important;
 }
 div.stButton > button[kind="secondary"],
 div.stButton > button[data-testid="stBaseButton-secondary"] {
@@ -183,6 +193,11 @@ div.stButton > button[kind="secondary"] *,
 div.stButton > button[data-testid="stBaseButton-secondary"] * {
   color: #0B1F3A !important;
   -webkit-text-fill-color: #0B1F3A !important;
+}
+[data-testid="stDownloadButton"] [data-testid="stBaseButton-primary"],
+[data-testid="stDownloadButton"] [data-testid="stBaseButton-primary"] [data-testid="stMarkdownContainer"] p {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
 }
 div[data-testid="stAlert"] * { color: #0B1F3A !important; -webkit-text-fill-color: #0B1F3A !important; }
 div[data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) {

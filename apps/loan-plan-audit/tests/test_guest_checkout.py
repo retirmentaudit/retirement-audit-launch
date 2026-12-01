@@ -1,0 +1,135 @@
+"""Guest checkout. These tests do not call Stripe or Supabase."""
+
+from pathlib import Path
+
+from checkout import (
+    PRODUCT,
+    PUBLIC_APP_URL,
+    GuestLedger,
+    guest_checkout_block_reason,
+    guest_checkout_params,
+    guest_payment_decision,
+)
+from engine import make_scenario, scenario_to_dict
+from store import plans_csv, scenario_fingerprint
+from engine import build_audit
+
+TOKEN = "local-demo-unlock-token"
+PRICE = "price_loan"
+ROOT = Path(__file__).resolve().parents[3]
+MIGRATION = ROOT / "supabase" / "migrations" / "20261201_loan_guest_checkout.sql"
+
+
+def _session(purchase_id, sha, email="buyer@example.com", session_id="cs_guest_paid", price=PRICE, status="paid"):
+    return {
+        "id": session_id,
+        "payment_status": status,
+        "mode": "payment",
+        "client_reference_id": purchase_id,
+        "customer_email": email,
+        "metadata": {
+            "product": PRODUCT,
+            "price_id": price,
+            "purchase": "one_time",
+            "guest": "1",
+            "purchase_id": purchase_id,
+            "scenario_sha256": sha,
+        },
+        "line_items": {"data": [{"price": {"id": price}}]},
+    }
+
+
+def test_guest_checkout_does_not_require_an_account_and_uses_the_real_return_url():
+    assert guest_checkout_block_reason(state="TX", agreed_to_terms=True, price_id=PRICE) is None
+    assert guest_checkout_block_reason(state="CA", agreed_to_terms=True, price_id=PRICE) == "state_unavailable"
+    params = guest_checkout_params(
+        price_id=PRICE,
+        app_url="https://your-streamlit-app-url.streamlit.app",
+        state="TX",
+        purchase_id="purchase-1",
+        scenario_sha256="a" * 64,
+    )
+    assert "customer_email" not in params
+    assert params["client_reference_id"] == "purchase-1"
+    assert params["metadata"]["guest"] == "1"
+    assert params["success_url"].startswith(PUBLIC_APP_URL + "?checkout=success&session_id=")
+    assert params["cancel_url"] == PUBLIC_APP_URL + "?checkout=cancel"
+    assert "your-streamlit-app-url" not in params["success_url"]
+
+
+def test_unpaid_or_query_string_alone_does_not_unlock():
+    scenario = make_scenario()
+    sha = scenario_fingerprint(scenario)
+    ledger = GuestLedger()
+    prepared = ledger.prepare(scenario_to_dict(scenario), sha, TOKEN, TOKEN)
+    unpaid = _session(prepared["id"], sha, status="unpaid")
+    assert guest_payment_decision(unpaid, PRICE)["reason"] == "unpaid"
+    assert guest_payment_decision({"id": "cs_guest_paid"}, PRICE)["reason"] == "unpaid"
+    claimed = ledger.claim(prepared["id"], "cs_guest_paid", "buyer@example.com", sha, TOKEN, "not-the-token")
+    assert claimed["reason"] == "forged"
+    assert ledger.rows[prepared["id"]]["status"] == "pending"
+
+
+def test_paid_session_unlocks_only_its_own_scenario():
+    scenario = make_scenario()
+    other = make_scenario(agi=90_000)
+    sha = scenario_fingerprint(scenario)
+    ledger = GuestLedger()
+    prepared = ledger.prepare(scenario_to_dict(scenario), sha, TOKEN, TOKEN)
+    session = _session(prepared["id"], sha)
+    decision = guest_payment_decision(session, PRICE)
+    assert decision["ok"] is True
+    wrong = ledger.claim(prepared["id"], decision["session_id"], decision["email"], "b" * 64, TOKEN, TOKEN)
+    assert wrong["reason"] == "scenario_mismatch"
+    assert ledger.rows[prepared["id"]]["status"] == "pending"
+    opened = ledger.claim(
+        decision["purchase_id"],
+        decision["session_id"],
+        decision["email"],
+        decision["scenario_sha256"],
+        TOKEN,
+        TOKEN,
+    )
+    assert opened["ok"] is True
+    assert opened["scenario"]["agi"] == scenario_to_dict(scenario)["agi"]
+    again = ledger.claim(prepared["id"], decision["session_id"], decision["email"], sha, TOKEN, TOKEN)
+    assert again["reason"] == "already_unlocked"
+    second = ledger.prepare(scenario_to_dict(other), scenario_fingerprint(other), TOKEN, TOKEN)
+    reused = ledger.claim(second["id"], decision["session_id"], decision["email"], scenario_fingerprint(other), TOKEN, TOKEN)
+    assert reused["reason"] == "session_reused"
+    assert ledger.rows[second["id"]]["status"] == "pending"
+
+
+def test_email_recovery_returns_only_that_buyers_paid_report():
+    scenario = make_scenario()
+    sha = scenario_fingerprint(scenario)
+    ledger = GuestLedger()
+    prepared = ledger.prepare(scenario_to_dict(scenario), sha, TOKEN, TOKEN)
+    ledger.claim(prepared["id"], "cs_guest_paid", "Buyer@Example.com", sha, TOKEN, TOKEN)
+    own = ledger.by_email("buyer@example.com", TOKEN, TOKEN)
+    assert own["ok"] is True
+    assert own["purchases"][0]["scenario"]["agi"] == 53000
+    other = ledger.by_email("someoneelse@example.com", TOKEN, TOKEN)
+    assert other["reason"] == "not_found"
+    forged = ledger.by_email("buyer@example.com", "nope-not-the-token", TOKEN)
+    assert forged["reason"] == "forged"
+
+
+def test_guest_migration_rejects_client_writes_and_reused_sessions():
+    sql = MIGRATION.read_text(encoding="utf-8")
+    assert "enable row level security" in sql
+    assert "revoke all on table public.loan_guest_purchases" in sql
+    assert "scenario mismatch" in sql
+    assert "session already used" in sql
+    assert "not allowed" in sql
+    assert "payment_status" not in sql
+    assert "prepare_loan_guest_purchase" in sql
+    assert "claim_loan_guest_purchase" in sql
+
+
+def test_paid_report_csv_includes_plan_names():
+    plans = build_audit(make_scenario()).worlds["primary"]
+    text = plans_csv(plans)
+    assert text.splitlines()[0].startswith("plan,eligible,first_year_monthly")
+    assert "RAP" in text
+    assert "221" in text

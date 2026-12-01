@@ -141,6 +141,27 @@ def demo_checkout_session(user_id: str, email: str | None):
     )
 
 
+def demo_guest_paid_session(session_id: str, purchase_id: str, scenario_sha256: str, email: str, price_id: str) -> dict:
+    """A paid Checkout Session object for the local demo. It is not a Stripe call."""
+    return {
+        "id": session_id,
+        "payment_status": "paid",
+        "mode": "payment",
+        "client_reference_id": purchase_id,
+        "customer_email": email,
+        "customer": "cus_demo_guest",
+        "metadata": {
+            "product": "loan_plan_audit",
+            "price_id": price_id,
+            "purchase": "one_time",
+            "guest": "1",
+            "purchase_id": purchase_id,
+            "scenario_sha256": scenario_sha256,
+        },
+        "line_items": {"data": [{"price": {"id": price_id}}]},
+    }
+
+
 def demo_retrieved_session(session_id: str, user_id: str | None, email: str | None) -> dict:
     paid = session_id == PAID_DEMO_SESSION_ID
     return {

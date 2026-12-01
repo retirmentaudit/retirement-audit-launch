@@ -10,6 +10,7 @@ California and Illinois never reach checkout.
 from __future__ import annotations
 
 import hmac
+import uuid
 
 from states import residence_gate
 
@@ -307,3 +308,193 @@ def commit_unlock(
     if not record["ok"] or not record["write"]:
         return {"ok": record["ok"], "reason": record["reason"], "recorded": False, "update": None}
     return {"ok": True, "reason": "recorded", "recorded": True, "update": decision["update"]}
+
+
+def normalize_guest_email(email: str | None) -> str:
+    return (email or "").strip().lower()
+
+
+def guest_checkout_block_reason(*, state: str | None, agreed_to_terms: bool, price_id: str | None) -> str | None:
+    """Why a guest cannot open Checkout. Sign-in is not one of the reasons."""
+    gate = residence_gate(state)
+    if gate == "missing":
+        return "state_required"
+    if gate == "blocked":
+        return "state_unavailable"
+    if not price_id:
+        return "price_missing"
+    if not agreed_to_terms:
+        return "terms_required"
+    return None
+
+
+def guest_checkout_params(
+    *,
+    price_id: str | None,
+    app_url: str,
+    state: str | None,
+    purchase_id: str,
+    scenario_sha256: str,
+) -> dict:
+    """Checkout Session arguments for a buyer who is not signed in.
+
+    Stripe collects the email. The success URL carries only the session id.
+    The scenario hash is in Stripe metadata, which the app reads back from Stripe.
+    """
+    if not price_id:
+        raise PriceNotConfigured(PRICE_SETUP_ERROR)
+    if not purchase_id or not scenario_sha256 or len(scenario_sha256) != 64:
+        raise ValueError("A saved scenario is required before checkout.")
+    if state is not None and residence_gate(state) != "ok":
+        raise ValueError("Checkout is not available for this state of residence.")
+    base = resolve_checkout_base(app_url)
+    return {
+        "mode": "payment",
+        "line_items": [{"price": price_id, "quantity": 1}],
+        "success_url": f"{base}?checkout=success&session_id={{CHECKOUT_SESSION_ID}}",
+        "cancel_url": f"{base}?checkout=cancel",
+        "allow_promotion_codes": True,
+        "client_reference_id": str(purchase_id),
+        "metadata": {
+            "purchase": "one_time",
+            "product": PRODUCT,
+            "price_id": str(price_id),
+            "guest": "1",
+            "purchase_id": str(purchase_id),
+            "scenario_sha256": str(scenario_sha256),
+        },
+    }
+
+
+def guest_payment_decision(session, expected_price_id: str | None) -> dict:
+    """Decide a guest return from the Stripe session object alone.
+
+    Query-string values are not an argument. A paid session unlocks only the
+    purchase id and scenario hash stored on that session by Stripe.
+    """
+    session_id = str(_get(session, "id") or "")
+    if not session_id.startswith("cs_") or len(session_id) < 8:
+        return {"ok": False, "reason": "invalid_session"}
+    if str(_get(session, "payment_status") or "") != "paid":
+        return {"ok": False, "reason": "unpaid"}
+    if str(_get(session, "mode") or "") != "payment":
+        return {"ok": False, "reason": "not_one_time"}
+    metadata = _get(session, "metadata") or {}
+    if str(_get(metadata, "product") or "") != PRODUCT:
+        return {"ok": False, "reason": "product_mismatch"}
+    if str(_get(metadata, "guest") or "") != "1":
+        return {"ok": False, "reason": "not_guest"}
+    if not price_matches(session, expected_price_id):
+        return {"ok": False, "reason": "price_mismatch"}
+    purchase_id = str(_get(metadata, "purchase_id") or "")
+    scenario_sha256 = str(_get(metadata, "scenario_sha256") or "")
+    if not purchase_id or len(scenario_sha256) != 64:
+        return {"ok": False, "reason": "missing_purchase"}
+    email = normalize_guest_email(session_email(session))
+    if not email or "@" not in email:
+        return {"ok": False, "reason": "missing_email"}
+    reference = str(_get(session, "client_reference_id") or "")
+    if reference and reference != purchase_id:
+        return {"ok": False, "reason": "reference_mismatch"}
+    return {
+        "ok": True,
+        "reason": "paid",
+        "session_id": session_id,
+        "purchase_id": purchase_id,
+        "scenario_sha256": scenario_sha256,
+        "email": email,
+    }
+
+
+class GuestLedger:
+    """In-memory twin of the guest-purchase SQL. Tests and the local demo use it.
+
+    A Checkout Session id can be stored once. A second scenario for that id is refused.
+    """
+
+    def __init__(self):
+        self.rows: dict[str, dict] = {}
+
+    def prepare(self, scenario: dict, scenario_sha256: str, token, configured_token) -> dict:
+        if not _token_matches(token, configured_token):
+            return {"ok": False, "reason": "forged"}
+        if not isinstance(scenario, dict) or len(scenario_sha256 or "") != 64:
+            return {"ok": False, "reason": "invalid_scenario"}
+        purchase_id = str(uuid.uuid4())
+        self.rows[purchase_id] = {
+            "id": purchase_id,
+            "scenario": scenario,
+            "scenario_sha256": scenario_sha256,
+            "stripe_checkout_session_id": None,
+            "email": None,
+            "status": "pending",
+        }
+        return {"ok": True, "reason": "prepared", "id": purchase_id}
+
+    def claim(
+        self,
+        purchase_id: str,
+        session_id: str,
+        email: str,
+        scenario_sha256: str,
+        token,
+        configured_token,
+    ) -> dict:
+        if not _token_matches(token, configured_token):
+            return {"ok": False, "reason": "forged"}
+        if not session_id or not str(session_id).startswith("cs_") or len(str(session_id)) < 8:
+            return {"ok": False, "reason": "invalid_session"}
+        normalized = normalize_guest_email(email)
+        if not normalized or "@" not in normalized:
+            return {"ok": False, "reason": "missing_email"}
+        row = self.rows.get(str(purchase_id))
+        if row is None:
+            return {"ok": False, "reason": "missing_purchase"}
+        if row["scenario_sha256"] != scenario_sha256:
+            return {"ok": False, "reason": "scenario_mismatch"}
+        for other in self.rows.values():
+            if other["id"] != row["id"] and other.get("stripe_checkout_session_id") == session_id:
+                return {"ok": False, "reason": "session_reused"}
+        if row["status"] == "paid":
+            if row.get("stripe_checkout_session_id") == session_id:
+                return {"ok": True, "reason": "already_unlocked", "scenario": row["scenario"], "email": row["email"]}
+            return {"ok": False, "reason": "session_reused"}
+        row["status"] = "paid"
+        row["stripe_checkout_session_id"] = session_id
+        row["email"] = normalized
+        return {"ok": True, "reason": "unlocked", "scenario": row["scenario"], "email": normalized}
+
+    def by_session(self, session_id: str, token, configured_token) -> dict:
+        if not _token_matches(token, configured_token):
+            return {"ok": False, "reason": "forged"}
+        for row in self.rows.values():
+            if row.get("status") == "paid" and row.get("stripe_checkout_session_id") == session_id:
+                return {
+                    "ok": True,
+                    "reason": "found",
+                    "id": row["id"],
+                    "scenario": row["scenario"],
+                    "scenario_sha256": row["scenario_sha256"],
+                    "email": row["email"],
+                }
+        return {"ok": False, "reason": "not_found"}
+
+    def by_email(self, email: str, token, configured_token) -> dict:
+        if not _token_matches(token, configured_token):
+            return {"ok": False, "reason": "forged", "purchases": []}
+        normalized = normalize_guest_email(email)
+        found = []
+        for row in self.rows.values():
+            if row.get("status") == "paid" and row.get("email") == normalized:
+                found.append(
+                    {
+                        "id": row["id"],
+                        "stripe_checkout_session_id": row["stripe_checkout_session_id"],
+                        "scenario": row["scenario"],
+                        "scenario_sha256": row["scenario_sha256"],
+                        "email": row["email"],
+                    }
+                )
+        if not found:
+            return {"ok": False, "reason": "not_found", "purchases": []}
+        return {"ok": True, "reason": "found", "purchases": found}
