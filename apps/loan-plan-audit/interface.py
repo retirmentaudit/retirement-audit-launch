@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html as html_lib
+import json
 import re
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timezone
@@ -14,10 +15,12 @@ from checkout import (
     PRICE_SETUP_ERROR,
     PRODUCT,
     UNLOCK_TOKEN_SETUP_ERROR,
-    checkout_block_reason,
+    GuestLedger,
     commit_unlock,
     fulfillment_decision,
-    onetime_checkout_params,
+    guest_checkout_block_reason,
+    guest_checkout_params,
+    guest_payment_decision,
 )
 from copy_text import (
     AI_INSTRUCTIONS,
@@ -50,7 +53,7 @@ from copy_text import (
     privacy_markdown,
     terms_markdown,
 )
-from demo import DEMO_EMAIL, DEMO_USER_ID, demo_checkout_session, demo_retrieved_session, query_param
+from demo import DEMO_EMAIL, DEMO_USER_ID, demo_guest_paid_session, demo_retrieved_session, query_param
 from engine import (
     LOAN_TYPES,
     PLAN_RAP,
@@ -61,13 +64,14 @@ from engine import (
     lowest_estimated_total,
     make_scenario,
     scenario_from_dict,
+    scenario_to_dict,
     sort_plans,
     validate_scenario,
 )
 from pdf_report import build_report_pdf
 from share_card import render_share_card
 from states import STATE_CHOICES, STATE_NAMES, blocked_state_note, normalize_state, paid_report_available, residence_gate
-from store import diff_plans, scenario_fingerprint, scenario_row, sort_newest_first, table_missing, unlock_is_active
+from store import diff_plans, plans_csv, scenario_fingerprint, scenario_row, sort_newest_first, table_missing, unlock_is_active
 from theme import THEME_CSS
 
 NAV_ITEMS = (
@@ -490,31 +494,78 @@ def render_auth(ctx: Ctx, prefix: str):
                     _complete_login(response)
 
 
-def _checkout_url(ctx: Ctx, state: str) -> str | None:
-    reason = checkout_block_reason(
-        state=state,
-        agreed_to_terms=bool(st.session_state.get("agreed_terms")),
-        price_id=ctx.price_id,
-        logged_in=bool(st.session_state.get("user_logged_in")),
-    )
-    if reason:
-        return None
-    if st.session_state.get("_checkout_url") and st.session_state.get("_checkout_user_id") == st.session_state.user_id:
-        return st.session_state._checkout_url
-    params = onetime_checkout_params(
-        st.session_state.user_id,
-        st.session_state.user_email,
-        ctx.price_id,
-        ctx.app_url,
-        state=state,
-    )
+def _guest_ledger(ctx: Ctx) -> GuestLedger:
+    if "_guest_ledger" not in st.session_state:
+        st.session_state._guest_ledger = GuestLedger()
+    return st.session_state._guest_ledger
+
+
+def _rpc_data(ctx: Ctx, fn: str, args: dict):
+    result = ctx.supabase.rpc(fn, args).execute()
+    return getattr(result, "data", result)
+
+
+def _remember_guest(scenario, email: str, session_id: str, scenario_sha256: str):
+    st.session_state.guest_purchase = {
+        "scenario": scenario,
+        "email": email,
+        "session_id": session_id,
+        "scenario_sha256": scenario_sha256,
+    }
+    st.session_state.show_results = True
+    st.session_state.nav = "Run the numbers"
+
+
+def _claim_guest(ctx: Ctx, decision: dict) -> dict:
     if ctx.local_sandbox:
-        session = demo_checkout_session(st.session_state.user_id, st.session_state.user_email)
-    else:
-        session = ctx.stripe.checkout.Session.create(**params)
-    st.session_state._checkout_url = session.url
-    st.session_state._checkout_user_id = st.session_state.user_id
-    return session.url
+        return _guest_ledger(ctx).claim(
+            decision["purchase_id"],
+            decision["session_id"],
+            decision["email"],
+            decision["scenario_sha256"],
+            ctx.unlock_token,
+            ctx.unlock_token,
+        )
+    try:
+        scenario = _rpc_data(
+            ctx,
+            "claim_loan_guest_purchase",
+            {
+                "p_purchase_id": decision["purchase_id"],
+                "p_session_id": decision["session_id"],
+                "p_email": decision["email"],
+                "p_sha256": decision["scenario_sha256"],
+                "p_token": ctx.unlock_token,
+            },
+        )
+    except Exception as exc:
+        text = str(exc).lower()
+        if "scenario mismatch" in text:
+            return {"ok": False, "reason": "scenario_mismatch"}
+        if "session already used" in text:
+            return {"ok": False, "reason": "session_reused"}
+        if "not allowed" in text:
+            return {"ok": False, "reason": "forged"}
+        return {"ok": False, "reason": "claim_failed", "detail": str(exc)}
+    return {"ok": True, "reason": "unlocked", "scenario": scenario, "email": decision["email"]}
+
+
+def _open_verified_guest(ctx: Ctx, session) -> dict:
+    """Unlock only after Stripe says this session is paid for its own scenario."""
+    decision = guest_payment_decision(session, ctx.price_id)
+    if not decision["ok"]:
+        return decision
+    claimed = _claim_guest(ctx, decision)
+    if not claimed["ok"]:
+        return claimed
+    _remember_guest(claimed["scenario"], claimed["email"], decision["session_id"], decision["scenario_sha256"])
+    return {"ok": True, "reason": claimed["reason"], "email": claimed["email"]}
+
+
+def _retrieve_checkout_session(ctx: Ctx, session_id: str):
+    if ctx.local_sandbox:
+        return demo_retrieved_session(session_id, st.session_state.get("user_id"), st.session_state.get("user_email"))
+    return ctx.stripe.checkout.Session.retrieve(session_id, expand=["line_items"])
 
 
 def _handle_checkout_return(ctx: Ctx):
@@ -526,20 +577,25 @@ def _handle_checkout_return(ctx: Ctx):
         return
     session_id = query_param(st.query_params, "session_id")
     st.session_state._checkout_url = None
-    if not st.session_state.get("user_logged_in"):
-        st.warning("Log in on this page so the payment can be matched to your account.")
-        render_auth(ctx, "return")
-        return
     if not session_id:
-        _load_unlock(ctx)
+        st.error("That return link is missing a checkout session, so nothing was unlocked.")
         return
     try:
-        if ctx.local_sandbox:
-            session = demo_retrieved_session(session_id, st.session_state.user_id, st.session_state.user_email)
-        else:
-            session = ctx.stripe.checkout.Session.retrieve(session_id, expand=["line_items"])
+        session = _retrieve_checkout_session(ctx, session_id)
     except Exception as exc:
         st.error(f"Checkout could not be confirmed: {exc}")
+        return
+    metadata = session.get("metadata") if isinstance(session, dict) else getattr(session, "metadata", {}) or {}
+    if str(metadata.get("guest") or "") == "1":
+        outcome = _open_verified_guest(ctx, session)
+        if outcome["ok"]:
+            st.success(f"Payment confirmed for {outcome['email']}. The full report for this payment is below.")
+        else:
+            st.error("That payment could not be confirmed for a report.")
+        return
+    if not st.session_state.get("user_logged_in"):
+        st.warning("This payment was started on an account. Log in so it can be matched. A new guest checkout does not need an account.")
+        render_auth(ctx, "return")
         return
     decision = fulfillment_decision(
         session,
@@ -600,8 +656,17 @@ def _apply_demo(ctx: Ctx):
         st.session_state.nav = nav_for_view[view]
     elif sample:
         st.session_state.nav = "Run the numbers"
+    if query_param(params, "demo_guest") == "1":
+        paid_scenario = make_scenario(state=normalize_state(state) or "TX")
+        st.session_state.guest_purchase = {
+            "scenario": scenario_to_dict(paid_scenario),
+            "email": "buyer@example.com",
+            "session_id": "cs_demo_guest",
+            "scenario_sha256": scenario_fingerprint(paid_scenario),
+        }
+        st.session_state.show_results = True
+        st.session_state.nav = "Run the numbers"
     if paid:
-        st.session_state.user_logged_in = True
         st.session_state.user_email = DEMO_EMAIL
         st.session_state.user_id = DEMO_USER_ID
         st.session_state.unlock_row = {
@@ -953,8 +1018,14 @@ def _paid_world(audit, plans, scenario: ScenarioInput, world_key: str, show_priv
         data=build_report_pdf(audit, plans, generated_on=generated),
         file_name="student-loan-plan-picker.pdf",
         mime="application/pdf",
-        type="primary",
         key=f"pdf_{world_key}",
+    )
+    st.download_button(
+        "Download the report CSV",
+        data=plans_csv(plans),
+        file_name="student-loan-plan-picker.csv",
+        mime="text/csv",
+        key=f"csv_{world_key}",
     )
     png = render_share_card(audit, plans, show_private=show_private)
     st.image(png, caption="Estimate. Not advice.")
@@ -995,12 +1066,116 @@ def _what_if(scenario: ScenarioInput):
     st.checkbox("Auto-pay rate reduction", key="what_autopay")
 
 
-def _checkout_panel(ctx: Ctx, state: str):
+def _prepare_guest_purchase(ctx: Ctx, scenario: ScenarioInput) -> dict:
+    payload = scenario_to_dict(scenario)
+    digest = scenario_fingerprint(scenario)
+    if ctx.local_sandbox:
+        return _guest_ledger(ctx).prepare(payload, digest, ctx.unlock_token, ctx.unlock_token)
+    try:
+        purchase_id = _rpc_data(
+            ctx,
+            "prepare_loan_guest_purchase",
+            {"p_scenario": payload, "p_sha256": digest, "p_token": ctx.unlock_token},
+        )
+    except Exception as exc:
+        return {"ok": False, "reason": "prepare_failed", "detail": str(exc)}
+    return {"ok": True, "reason": "prepared", "id": str(purchase_id), "sha": digest}
+
+
+def _recover_guest_email(ctx: Ctx, email: str):
+    normalized = (email or "").strip().lower()
+    if ctx.local_sandbox:
+        found = _guest_ledger(ctx).by_email(normalized, ctx.unlock_token, ctx.unlock_token)
+        purchases = found.get("purchases") or []
+    else:
+        try:
+            purchases = _rpc_data(
+                ctx,
+                "fetch_loan_guest_purchases_by_email",
+                {"p_email": normalized, "p_token": ctx.unlock_token},
+            ) or []
+        except Exception as exc:
+            st.error(f"Could not look up that email: {exc}")
+            return
+    if not purchases:
+        st.caption("No paid report is stored for that email.")
+        return
+    purchase = purchases[0]
+    session_id = purchase.get("stripe_checkout_session_id")
+    try:
+        session = _retrieve_checkout_session(ctx, session_id)
+    except Exception as exc:
+        st.error(f"Checkout could not be confirmed: {exc}")
+        return
+    outcome = _open_verified_guest(ctx, session)
+    if outcome["ok"]:
+        st.success(f"Payment confirmed for {outcome['email']}. The full report for this payment is below.")
+        st.rerun()
+    else:
+        st.error("That payment could not be confirmed for a report.")
+
+
+def _start_guest_checkout(ctx: Ctx, state: str, scenario: ScenarioInput):
+    reason = guest_checkout_block_reason(state=state, agreed_to_terms=True, price_id=ctx.price_id)
+    if reason == "state_unavailable":
+        st.info(blocked_state_note(state))
+        return
+    if reason:
+        st.error("Checkout is not available for this visit.")
+        return
+    prepared = _prepare_guest_purchase(ctx, scenario)
+    if not prepared.get("ok"):
+        detail = prepared.get("detail") or "The purchase could not be saved."
+        st.error(detail)
+        return
+    digest = scenario_fingerprint(scenario)
+    if ctx.local_sandbox:
+        session = demo_guest_paid_session(
+            "cs_demo_guest",
+            prepared["id"],
+            digest,
+            "buyer@example.com",
+            ctx.price_id,
+        )
+        outcome = _open_verified_guest(ctx, session)
+        if outcome["ok"]:
+            st.caption("Local demo: this did not contact Stripe.")
+            st.rerun()
+        st.error("That payment could not be confirmed for a report.")
+        return
+    params = guest_checkout_params(
+        price_id=ctx.price_id,
+        app_url=ctx.app_url,
+        state=state,
+        purchase_id=prepared["id"],
+        scenario_sha256=digest,
+    )
+    try:
+        session = ctx.stripe.checkout.Session.create(**params)
+    except Exception as exc:
+        st.error(str(exc))
+        return
+    url = getattr(session, "url", None) or (session.get("url") if isinstance(session, dict) else None)
+    if not url:
+        st.error("Stripe did not return a checkout link.")
+        return
+    st.link_button(CHECKOUT_BUTTON, url, type="primary")
+    st.components.v1.html(
+        f"<script>window.parent.location.href = {json.dumps(url)};</script>",
+        height=0,
+    )
+
+
+def _checkout_panel(ctx: Ctx, state: str, scenario: ScenarioInput):
     items = "".join(f"<li>{html_lib.escape(item)}</li>" for item in OFFER_ITEMS)
     st.markdown("### Full report")
-    st.markdown(f"<p>{html_lib.escape(OFFER_LEAD)}</p><ul>{items}</ul><p><b>{html_lib.escape(OFFER_PRICE)}</b></p>", unsafe_allow_html=True)
+    st.markdown(
+        f"<p>{html_lib.escape(OFFER_LEAD)}</p><ul>{items}</ul><p><b>{html_lib.escape(OFFER_PRICE)}</b></p>",
+        unsafe_allow_html=True,
+    )
     st.caption(CHECKOUT_DISCLAIMER)
     st.caption(PRIVACY_LINE)
+    st.caption("An account is optional. You do not need one to pay or to open the report.")
     if not ctx.price_id:
         st.error(PRICE_SETUP_ERROR)
         return
@@ -1008,27 +1183,16 @@ def _checkout_panel(ctx: Ctx, state: str):
         st.error(UNLOCK_TOKEN_SETUP_ERROR)
         return
     st.checkbox(TERMS_CHECKBOX, key="agreed_terms")
-    agreed = bool(st.session_state.get("agreed_terms"))
-    logged_in = bool(st.session_state.get("user_logged_in"))
-    if agreed and logged_in:
-        if ctx.local_sandbox:
-            st.caption("Local demo: this button does not contact Stripe.")
-        try:
-            url = _checkout_url(ctx, state)
-        except Exception as exc:
-            st.error(str(exc))
-            return
-        if url:
-            st.link_button(CHECKOUT_BUTTON, url, type="primary")
-            return
-        st.info("Checkout is not available for this visit.")
-        return
-    st.button(CHECKOUT_BUTTON, type="primary", key="offer_checkout")
-    if not agreed:
-        st.caption("Check the Terms box, then use the button. The price is $9 either way.")
-        return
-    st.caption("Create a free account or log in. The same button then opens checkout. No subscription.")
-    render_auth(ctx, "pay")
+    st.caption("By continuing you agree to the Terms of Service.")
+    if st.button(CHECKOUT_BUTTON, type="primary", key="offer_checkout"):
+        if not st.session_state.get("agreed_terms"):
+            st.caption("Check the Terms box, then use the button. The price is $9 either way.")
+        else:
+            _start_guest_checkout(ctx, state, scenario)
+    with st.expander("Already paid? Enter your email"):
+        paid_email = st.text_input("Email from checkout", key="recover_email")
+        if st.button("Open my report", key="recover_paid"):
+            _recover_guest_email(ctx, paid_email)
 
 
 def _save_panel(ctx: Ctx, scenario: ScenarioInput, audit):
@@ -1075,8 +1239,17 @@ def _results(ctx: Ctx):
     st.markdown(f"<p class='quiet-line'>{QUIET_LINE}</p>", unsafe_allow_html=True)
     if st.button("Edit inputs"):
         st.session_state.show_results = False
+        st.session_state.pop("guest_purchase", None)
         st.rerun()
-    base = _scenario_from_widgets()
+    guest = st.session_state.get("guest_purchase")
+    if guest:
+        st.success(
+            f"Payment confirmed for {guest.get('email')}. "
+            "This is the report for that payment. A different set of numbers is a new free estimate."
+        )
+        base = scenario_from_dict(guest["scenario"])
+    else:
+        base = _scenario_from_widgets()
     errors = validate_scenario(base)
     if errors:
         for error in errors:
@@ -1084,8 +1257,8 @@ def _results(ctx: Ctx):
         return
     gate = residence_gate(base.state)
     blocked = gate == "blocked"
-    unlocked = bool(st.session_state.get("unlock_row")) and not blocked and gate == "ok"
-    if unlocked:
+    unlocked = (bool(st.session_state.get("unlock_row")) or bool(guest)) and not blocked and gate == "ok"
+    if unlocked and st.session_state.get("unlock_row") and not guest:
         _what_if(base)
         scenario = _apply_what_if(base)
     else:
@@ -1115,7 +1288,7 @@ def _results(ctx: Ctx):
     if blocked:
         st.info(blocked_state_note(base.state))
     elif not unlocked:
-        _checkout_panel(ctx, base.state)
+        _checkout_panel(ctx, base.state, scenario)
         preview_plans = audit.worlds["primary"] if "primary" in audit.worlds else audit.worlds["pre_july_2026"]
         _blurred(preview_plans)
     if unlocked:
