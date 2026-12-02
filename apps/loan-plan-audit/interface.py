@@ -42,6 +42,7 @@ from copy_text import (
     PRIVACY_LINE,
     PUBLIC_URL,
     QUIET_LINE,
+    TEASER_NOTE,
     WHO_FOR,
     RESULTS_DISCLAIMER,
     RULES_BANNER,
@@ -61,6 +62,7 @@ from engine import (
     LoanInput,
     ScenarioInput,
     build_audit,
+    teaser_comparison,
     format_duration,
     lowest_estimated_total,
     make_scenario,
@@ -157,6 +159,7 @@ _LOAN_PREFIXES = ("loan_balance_", "loan_rate_", "loan_type_", "loan_when_", "lo
 def _init():
     _ensure("loans", [{"id": 0}])
     _ensure("show_results", False)
+    _ensure("show_teaser", False)
     _ensure("wizard_step", 1)
     _ensure("user_logged_in", False)
     _ensure("user_email", None)
@@ -657,6 +660,14 @@ def _apply_demo(ctx: Ctx):
         st.session_state.nav = nav_for_view[view]
     elif sample:
         st.session_state.nav = "Run the numbers"
+    if query_param(params, "demo_teaser") == "1":
+        st.session_state.loan_balance_0 = 40000.0
+        st.session_state.loan_rate_0 = 6.5
+        st.session_state.agi = 53000.0
+        st.session_state.residence = normalize_state(state) or "TX"
+        st.session_state.family_size = 1
+        st.session_state.show_teaser = True
+        st.session_state.nav = "Home"
     if query_param(params, "demo_guest") == "1":
         paid_scenario = make_scenario(state=normalize_state(state) or "TX")
         st.session_state.guest_purchase = {
@@ -735,21 +746,122 @@ def _delete_my_data(ctx: Ctx):
     )
 
 
-def _landing():
-    st.markdown(
-        f"<div class='hero'><h1>{LANDING_HEADLINE}</h1>"
-        f"<p class='tagline'>{WHO_FOR}</p></div>",
-        unsafe_allow_html=True,
-    )
-    if st.button(CTA, type="primary"):
-        st.session_state.show_results = False
-        st.session_state.wizard_step = 1
-        _go("Run the numbers")
-        st.rerun()
+def _landing(ctx: Ctx):
+    st.markdown(f"<h1 class='quick-title'>{LANDING_HEADLINE}</h1>", unsafe_allow_html=True)
     st.markdown(f"<p class='quiet-line'>{QUIET_LINE}</p>", unsafe_allow_html=True)
-    st.caption(PRIVACY_LINE)
-    bullets = "".join(f"<li>{item}</li>" for item in BULLETS)
-    st.markdown(f"<ul>{bullets}</ul>", unsafe_allow_html=True)
+    _short_form(ctx)
+
+
+def _short_form(ctx: Ctx):
+    """Four inputs, then the estimate and the $9 link on the same screen."""
+    _ensure("loans", [{"id": 0}])
+    _prime("loan_balance_0", 0.0)
+    _prime("loan_rate_0", 6.5)
+    _prime("loan_type_0", "Direct Unsubsidized")
+    _prime("loan_when_0", "Before July 1, 2026")
+    _prime("loan_parent_0", False)
+    _prime("agi", 0.0)
+    _prime("residence", "")
+    _prime("family_size", 1)
+    st.number_input(
+        "Total federal loan balance",
+        min_value=0.0,
+        step=1000.0,
+        key="loan_balance_0",
+        persist_state="session",
+    )
+    st.number_input(
+        "Average interest rate (%)",
+        min_value=0.0,
+        max_value=20.0,
+        step=0.1,
+        key="loan_rate_0",
+        help="Prefilled at 6.5%. Change it if your loans differ.",
+        persist_state="session",
+    )
+    st.number_input(
+        "Annual income",
+        min_value=0.0,
+        step=1000.0,
+        key="agi",
+        help="Adjusted gross income, line 11 of Form 1040. A rough figure is enough.",
+        persist_state="session",
+    )
+    codes = [""] + [code for _name, code in STATE_CHOICES]
+    st.selectbox(
+        "State of residence",
+        codes,
+        format_func=lambda code: "Select your state" if not code else STATE_NAMES[code],
+        key="residence",
+        persist_state="session",
+    )
+    with st.expander("More details (optional)"):
+        st.caption("Defaults are used until you change them. Family size starts at 1.")
+        st.selectbox(
+            "First disbursement date",
+            WHEN_LABELS,
+            key="loan_when_0",
+            help="On or after July 1, 2026, this estimate uses RAP and Tiered Standard only.",
+            persist_state="session",
+        )
+        _loan_extras()
+        _household()
+        _career()
+    _snapshot_inputs()
+    if st.button(CTA, type="primary"):
+        _snapshot_inputs()
+        errors = validate_scenario(_scenario_from_widgets())
+        if errors:
+            for error in errors:
+                st.error(error)
+        else:
+            st.session_state.show_teaser = True
+            st.rerun()
+    if not st.session_state.get("show_teaser"):
+        return
+    scenario = _scenario_from_widgets()
+    errors = validate_scenario(scenario)
+    if errors:
+        for error in errors:
+            st.error(error)
+        return
+    audit = build_audit(scenario)
+    if not audit.ok:
+        for error in audit.errors:
+            st.error(error)
+        return
+    _show_teaser(audit)
+    gate = residence_gate(scenario.state)
+    if gate == "blocked":
+        st.info(blocked_state_note(scenario.state))
+        return
+    _checkout_panel(ctx, scenario.state, scenario)
+
+
+def _show_teaser(audit):
+    plans = audit.worlds.get("primary") or audit.worlds.get("pre_july_2026") or []
+    compared = teaser_comparison(plans)
+    st.markdown("### Your estimate")
+    if compared["lowest_monthly"] is not None:
+        st.markdown(
+            f"**{compared['lowest_label']}:** {_money(compared['lowest_monthly'])}/mo "
+            "in the first year of this estimate."
+        )
+    if compared["standard_monthly"] is not None:
+        st.markdown(f"**Standard (10-year):** {_money(compared['standard_monthly'])}/mo.")
+    monthly = compared["monthly_difference"]
+    if monthly is not None and monthly > 1:
+        st.markdown(
+            f"Estimated difference versus Standard: about {_money(monthly)}/mo in this estimate."
+        )
+    elif monthly is not None and monthly < -1:
+        st.markdown("In this estimate, Standard's first-year payment is the lower figure.")
+    lifetime = compared["lifetime_difference"]
+    if lifetime is not None and abs(lifetime) > 1:
+        st.caption(
+            f"Over the modeled term, estimated total paid differs by about {_money(abs(lifetime))}."
+        )
+    st.caption(TEASER_NOTE)
 
 
 def _loan_editor():
@@ -1490,7 +1602,7 @@ def run(ctx: Ctx):
     _sidebar(ctx)
     page = st.session_state.get("nav") or "Home"
     if page == "Home":
-        _landing()
+        _landing(ctx)
     elif page == "Run the numbers":
         if st.session_state.get("show_results"):
             _results(ctx)

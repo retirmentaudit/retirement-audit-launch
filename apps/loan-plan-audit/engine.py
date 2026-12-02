@@ -1318,6 +1318,31 @@ def sort_plans(plans: list[PlanResult], key: str) -> list[PlanResult]:
     return sorted(eligible, key=sorters[key]) + rest
 
 
+def teaser_comparison(plans: list[PlanResult]) -> dict:
+    """First-year estimate for the lowest eligible plan, next to Standard when Standard is eligible.
+
+    The difference is an estimate in this scenario. It is not a promise of savings.
+    """
+    eligible = [plan for plan in plans if plan.eligible and plan.first_year_monthly is not None]
+    standard = next((plan for plan in eligible if plan.plan_id == PLAN_STANDARD), None)
+    pool = [plan for plan in eligible if plan.plan_id != PLAN_STANDARD] or eligible
+    lowest = min(pool, key=lambda plan: (plan.first_year_monthly, plan.label)) if pool else None
+    monthly = None
+    lifetime = None
+    if standard is not None and lowest is not None and standard.plan_id != lowest.plan_id:
+        monthly = round(standard.first_year_monthly - lowest.first_year_monthly, 2)
+        if standard.total_paid is not None and lowest.total_paid is not None:
+            lifetime = round(standard.total_paid - lowest.total_paid, 2)
+    return {
+        "lowest_plan_id": None if lowest is None else lowest.plan_id,
+        "lowest_label": None if lowest is None else lowest.label,
+        "lowest_monthly": None if lowest is None else lowest.first_year_monthly,
+        "standard_monthly": None if standard is None else standard.first_year_monthly,
+        "monthly_difference": monthly,
+        "lifetime_difference": lifetime,
+    }
+
+
 def lowest_estimated_total(plans: list[PlanResult]) -> PlanResult | None:
     eligible = [plan for plan in plans if plan.eligible and plan.total_paid is not None]
     if not eligible:

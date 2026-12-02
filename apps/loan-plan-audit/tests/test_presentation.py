@@ -125,7 +125,7 @@ def test_conversion_copy_is_plain_and_does_not_promise_an_outcome():
     from copy_text import CHECKOUT_BUTTON, CTA, LANDING_HEADLINE, OFFER_PRICE, PRIVACY_LINE, WHO_FOR
 
     interface = (ROOT / "interface.py").read_text(encoding="utf-8")
-    assert LANDING_HEADLINE == "Compare your student loan payments"
+    assert LANDING_HEADLINE == "See the lowest estimated payment after the 2026 changes"
     assert "federal student loans" in WHO_FOR
     assert CTA == "See my free estimate"
     assert CHECKOUT_BUTTON == "Get the full report for $9"
