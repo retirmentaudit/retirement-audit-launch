@@ -41,6 +41,37 @@ def _session(purchase_id, sha, email="buyer@example.com", session_id="cs_guest_p
     }
 
 
+def test_short_form_scenario_is_what_checkout_signs():
+    from engine import LoanInput
+
+    scenario = make_scenario(
+        loans=(LoanInput(20_000, 6.5, "Direct Unsubsidized", "no"),),
+        agi=40_000,
+        family_size=1,
+        state="TX",
+    )
+    digest = scenario_fingerprint(scenario)
+    params = guest_checkout_params(
+        price_id=PRICE,
+        app_url=PUBLIC_APP_URL,
+        state="TX",
+        purchase_id="purchase-short",
+        scenario_sha256=digest,
+    )
+    assert params["metadata"]["scenario_sha256"] == digest
+    assert len(params["metadata"]["scenario_sha256"]) == 64
+    interface = (ROOT / "apps" / "loan-plan-audit" / "interface.py").read_text(encoding="utf-8")
+    form = interface[interface.index("def _short_form"):interface.index("def _show_teaser")]
+    assert "Total federal loan balance" in form
+    assert "Average interest rate (%)" in form
+    assert "Annual income" in form
+    assert "State of residence" in form
+    assert "_checkout_panel" in form
+    panel = interface[interface.index("def _checkout_panel"):interface.index("def _save_panel")]
+    assert "stripe_pay_link" in panel
+    assert 'target="_top"' not in form or "stripe_pay_link" in panel
+
+
 def test_guest_checkout_does_not_require_an_account_and_uses_the_real_return_url():
     assert guest_checkout_block_reason(state="TX", agreed_to_terms=True, price_id=PRICE) is None
     assert guest_checkout_block_reason(state="CA", agreed_to_terms=True, price_id=PRICE) == "state_unavailable"

@@ -36,8 +36,13 @@ AI_LINE = "General info only. I can't tell you which plan to choose."
 LOWEST_TOTAL_CAPTION = "Lowest estimated total cost in this scenario"
 
 HEADLINE = "Student Loan Plan Picker"
-LANDING_HEADLINE = "Compare your student loan payments"
+LANDING_HEADLINE = "See the lowest estimated payment after the 2026 changes"
 WHO_FOR = "For people with federal student loans who want the monthly math in one place."
+TEASER_NOTE = (
+    "Estimate only, from the numbers above. Not financial or legal advice, and not affiliated with the "
+    "U.S. Department of Education. SAVE ended in March 2026. Loans first disbursed on or after July 1, 2026 "
+    "are modeled as RAP and Tiered Standard only."
+)
 QUIET_LINE = "Educational estimates only, not financial or legal advice. Not a government site."
 BRAND_KICKER = "STUDENT LOAN PLAN PICKER"
 PUBLIC_URL = "https://loanplanaudit.streamlit.app"

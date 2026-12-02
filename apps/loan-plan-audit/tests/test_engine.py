@@ -5,6 +5,7 @@ from datetime import date
 import pytest
 
 from engine import (
+    teaser_comparison,
     PLAN_EXTENDED,
     PLAN_GRADUATED,
     PLAN_IBR10,
@@ -39,6 +40,22 @@ def _plans(scenario=None, **overrides):
     assert audit.ok, audit.errors
     assert "primary" in audit.worlds
     return {plan.plan_id: plan for plan in audit.worlds["primary"]}
+
+
+def test_teaser_compares_the_lowest_estimate_with_standard():
+    plans = list(_plans().values())
+    compared = teaser_comparison(plans)
+    assert compared["lowest_plan_id"] == PLAN_RAP
+    assert compared["lowest_monthly"] == 221
+    assert compared["standard_monthly"] > compared["lowest_monthly"]
+    assert compared["monthly_difference"] == pytest.approx(
+        compared["standard_monthly"] - 221, abs=0.02
+    )
+    post = list(_plans(loans=(LoanInput(40_000, 6.5, "Direct Unsubsidized", "yes"),)).values())
+    after = teaser_comparison(post)
+    assert after["standard_monthly"] is None
+    assert after["lowest_plan_id"] in {PLAN_RAP, PLAN_TIERED}
+    assert after["monthly_difference"] is None
 
 
 def test_ed_examples_and_boundaries():

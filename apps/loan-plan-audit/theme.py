@@ -32,6 +32,18 @@ label, .stRadio label, .stCheckbox label {
   color: #0B1F3A !important;
   -webkit-text-fill-color: #0B1F3A !important;
 }
+h1.quick-title {
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: 1.7rem;
+  line-height: 1.15;
+  margin: 0.2rem 0 0.4rem 0;
+  color: #0B1F3A !important;
+  -webkit-text-fill-color: #0B1F3A !important;
+}
+.stNumberInput input {
+  min-height: 48px;
+  font-size: 1.05rem;
+}
 .hero {
   background: #0B1F3A;
   color: #F7F5F0;
