@@ -11,6 +11,8 @@ from datetime import date
 from engine import (
     DUPLICATE_JOB_MESSAGE,
     new_profile,
+    signup_block_reason,
+    signup_daily_limit_message,
     passing_companies,
     response_row,
     score_company,
@@ -71,6 +73,23 @@ def save_job(supabase, row: dict) -> dict:
 
 def delete_job(supabase, user_id: str, job_id: str) -> None:
     supabase.table("notary_pay_jobs").delete().eq("id", job_id).eq("user_id", user_id).execute()
+
+
+def reserve_signup(supabase, email: str, *, local_sandbox: bool) -> None:
+    reason = signup_block_reason(email)
+    if reason:
+        raise ValueError(reason)
+    clean = email.strip().lower()
+    if local_sandbox:
+        rows = _data(supabase.table("notary_pay_signups").select("*").execute())
+        if any(str(row.get("email") or "").lower() == clean for row in rows):
+            raise ValueError("That email already has an account.")
+        limited = signup_daily_limit_message(len(rows))
+        if limited:
+            raise ValueError(limited)
+        supabase.table("notary_pay_signups").insert({"email": clean}).execute()
+        return
+    supabase.rpc("reserve_notary_signup", {"p_email": clean}).execute()
 
 
 def set_pool_opt_in(supabase, user_id: str, opted_in: bool, now_iso: str) -> None:

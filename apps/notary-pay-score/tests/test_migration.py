@@ -84,7 +84,11 @@ def test_public_function_enforces_the_same_thresholds_and_hides_rows():
     assert "grant select on table public.notary_pay_company_scores to anon," not in text
     assert "revoke all on function public.company_pay_score(text) from public, anon" in text
     assert "delete_expired_notary_pay_responses" in text
-    assert "interval '12 months'" in text
+    assert "interval '24 months'" in text
+    assert "email_confirmed_at" in text
+    assert "interval '7 days'" in text
+    assert "reserve_notary_signup" in text
+    assert "daily signup limit" in text
     assert "dispute_open" in text
     assert "notary_pay_jobs_one_entry_idx" in text
     assert "assert_plain_company_name" in text

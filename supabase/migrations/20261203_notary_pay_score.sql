@@ -159,6 +159,7 @@ create table if not exists public.notary_pay_profiles (
   pool_opt_in_updated_at timestamptz,
   terms_accepted_at timestamptz,
   terms_version text,
+  email text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -184,6 +185,13 @@ begin
     if new.terms_accepted_at is null or new.terms_version is null or char_length(btrim(new.terms_version)) < 4 then
       raise exception 'terms acceptance is required' using errcode = '22023';
     end if;
+    select lower(u.email) into new.email
+    from auth.users as u
+    where u.id = auth.uid();
+    if new.email is not null and private.email_is_disposable(new.email) then
+      raise exception 'use a regular email address' using errcode = '22023';
+    end if;
+    new.created_at := now();
   end if;
   if tg_op = 'UPDATE' and auth.uid() is not null then
     new.terms_accepted_at := coalesce(new.terms_accepted_at, old.terms_accepted_at);
@@ -229,6 +237,40 @@ create policy "Users delete own notary pay profile"
 revoke all on table public.notary_pay_profiles from public, anon, authenticated;
 grant select, insert, update, delete on table public.notary_pay_profiles to authenticated;
 grant select, insert, update, delete on table public.notary_pay_profiles to service_role;
+
+create unique index if not exists notary_pay_profiles_email_idx
+  on public.notary_pay_profiles (lower(email))
+  where email is not null;
+
+create or replace function private.email_is_disposable(p_email text)
+returns boolean
+language sql
+immutable
+security invoker
+set search_path = ''
+as $$
+  select lower(split_part(coalesce(p_email, ''), '@', 2)) = any (
+    array[
+      '10minutemail.com',
+      'dispostable.com',
+      'fakeinbox.com',
+      'getnada.com',
+      'guerrillamail.com',
+      'guerrillamailblock.com',
+      'maildrop.cc',
+      'mailinator.com',
+      'mailnesia.com',
+      'sharklasers.com',
+      'temp-mail.org',
+      'tempmail.com',
+      'throwawaymail.com',
+      'trashmail.com',
+      'yopmail.com'
+    ]
+  );
+$$;
+
+revoke all on function private.email_is_disposable(text) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Jobs. No comment, review, or rating column. attested must be true.
@@ -457,14 +499,14 @@ begin
   where status = 'closed'
     and dispute_open = false
     and closed_at is not null
-    and closed_at < now() - interval '12 months';
+    and closed_at < now() - interval '24 months';
   get diagnostics removed = row_count;
   return removed;
 end;
 $$;
 
 comment on function public.delete_expired_notary_pay_responses() is
-  'Deletes closed company responses 12 months after closed_at, unless dispute_open is true. Scheduled daily when pg_cron is installed.';
+  'Deletes closed company responses 24 months after closed_at, unless dispute_open is true. Scheduled daily when pg_cron is installed.';
 
 revoke all on function public.delete_expired_notary_pay_responses() from public, anon, authenticated;
 grant execute on function public.delete_expired_notary_pay_responses() to service_role;
@@ -487,6 +529,29 @@ end $$;
 -- Public figure. Thresholds are applied here, not only in the app.
 -- Signed-in users only. anon has no execute grant.
 -- ---------------------------------------------------------------------------
+
+create or replace function private.pool_contributor(p_user uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from auth.users as u
+    where u.id = p_user
+      and u.email_confirmed_at is not null
+      and u.created_at <= (now() - interval '7 days')
+      and (
+        select count(*)
+        from public.notary_pay_jobs as j
+        where j.user_id = u.id
+      ) >= 3
+  );
+$$;
+
+revoke all on function private.pool_contributor(uuid) from public, anon, authenticated;
 
 drop view if exists public.notary_pay_company_scores;
 drop function if exists public.company_pay_score_catalog();
@@ -551,6 +616,7 @@ begin
   join public.notary_pay_profiles as p
     on p.user_id = j.user_id
    and p.pool_opt_in
+   and private.pool_contributor(j.user_id)
   where j.company_key = v_key
     and j.job_date >= (current_date - interval '24 months');
 
@@ -562,6 +628,7 @@ begin
     join public.notary_pay_profiles as p
       on p.user_id = j.user_id
      and p.pool_opt_in
+   and private.pool_contributor(j.user_id)
     where j.company_key = v_key
       and j.job_date >= (current_date - interval '24 months')
     group by j.user_id
@@ -579,6 +646,7 @@ begin
   join public.notary_pay_profiles as p
     on p.user_id = j.user_id
    and p.pool_opt_in
+   and private.pool_contributor(j.user_id)
   where j.company_key = v_key
     and j.job_date >= (current_date - interval '24 months')
   group by j.company_name
@@ -597,6 +665,7 @@ begin
   join public.notary_pay_profiles as p
     on p.user_id = j.user_id
    and p.pool_opt_in
+   and private.pool_contributor(j.user_id)
   where j.company_key = v_key
     and j.job_date >= (current_date - interval '24 months');
 
@@ -672,6 +741,7 @@ begin
     join public.notary_pay_profiles as p
       on p.user_id = j.user_id
      and p.pool_opt_in
+   and private.pool_contributor(j.user_id)
   ) as keys
   cross join lateral public.company_pay_score(keys.key) as scored
   where scored.enough_data;
@@ -740,3 +810,55 @@ comment on view public.notary_pay_company_scores is
 
 revoke all on table public.notary_pay_company_scores from public, anon, authenticated;
 grant select on table public.notary_pay_company_scores to authenticated, service_role;
+
+-- One row per signup attempt. anon cannot read it. reserve_notary_signup enforces
+-- the disposable-domain list, one account per email, and the daily cap.
+create table if not exists public.notary_pay_signups (
+  id uuid primary key default extensions.gen_random_uuid(),
+  email text not null,
+  created_at timestamptz not null default now()
+);
+
+create unique index if not exists notary_pay_signups_email_idx
+  on public.notary_pay_signups (lower(email));
+
+alter table public.notary_pay_signups enable row level security;
+alter table public.notary_pay_signups force row level security;
+revoke all on table public.notary_pay_signups from public, anon, authenticated;
+grant select on table public.notary_pay_signups to service_role;
+
+create or replace function public.reserve_notary_signup(p_email text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  clean text := lower(btrim(coalesce(p_email, '')));
+  today_count integer;
+begin
+  if clean !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' then
+    raise exception 'enter an email address' using errcode = '22023';
+  end if;
+  if private.email_is_disposable(clean) then
+    raise exception 'use a regular email address' using errcode = '22023';
+  end if;
+  if exists (select 1 from public.notary_pay_signups where lower(email) = clean)
+     or exists (select 1 from public.notary_pay_profiles where lower(email) = clean) then
+    raise exception 'that email already has an account' using errcode = '23505';
+  end if;
+  select count(*)::integer into today_count
+  from public.notary_pay_signups
+  where created_at >= now() - interval '1 day';
+  if today_count >= 50 then
+    raise exception 'daily signup limit' using errcode = '22023';
+  end if;
+  insert into public.notary_pay_signups (email) values (clean);
+end;
+$$;
+
+comment on function public.reserve_notary_signup(text) is
+  'Records one signup. Rejects disposable domains, a second account for the same email, and more than 50 signups in a day.';
+
+revoke all on function public.reserve_notary_signup(text) from public;
+grant execute on function public.reserve_notary_signup(text) to anon, authenticated, service_role;

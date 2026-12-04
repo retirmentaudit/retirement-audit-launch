@@ -28,6 +28,9 @@ from copy_text import (
     SIGNUP_CHECKBOX,
     TAGLINE,
     TERMS_VERSION,
+    VERIFY_GATE,
+    VERIFY_NOTICE,
+    CONTACT_EMAIL,
     privacy_markdown,
     terms_markdown,
 )
@@ -40,6 +43,7 @@ from engine import (
     job_row,
     normalize_company_key,
     personal_stats,
+    signup_block_reason,
     validate_job,
 )
 from throttle import RESPONSE_LIMIT, RESPONSE_WINDOW_SECONDS, SIGNUP_LIMIT, SIGNUP_WINDOW_SECONDS, allow
@@ -180,14 +184,24 @@ def _complete_login(response):
     st.session_state.user_logged_in = True
     st.session_state.user_email = getattr(user, "email", None) or (user.get("email") if isinstance(user, dict) else None)
     st.session_state.user_id = getattr(user, "id", None) or (user.get("id") if isinstance(user, dict) else None)
+    st.session_state.email_confirmed = _email_is_confirmed(user)
     st.rerun()
+
+
+def _email_is_confirmed(user) -> bool:
+    for name in ("email_confirmed_at", "confirmed_at"):
+        value = user.get(name) if isinstance(user, dict) else getattr(user, name, None)
+        if value:
+            return True
+    return False
 
 
 def _sign_in(ctx: Ctx, email: str, password: str):
     if ctx.local_sandbox:
         from types import SimpleNamespace
 
-        user = SimpleNamespace(id=DEMO_USER_ID, email=email or DEMO_EMAIL)
+        confirmed = None if (email or "").lower().startswith("unconfirmed") else "2026-01-01T00:00:00+00:00"
+        user = SimpleNamespace(id=DEMO_USER_ID, email=email or DEMO_EMAIL, email_confirmed_at=confirmed)
         session = SimpleNamespace(access_token="demo-access", refresh_token="demo-refresh")
         return SimpleNamespace(user=user, session=session), None
     try:
@@ -211,7 +225,7 @@ def _sign_out(ctx: Ctx):
     except Exception:
         pass
     st.session_state.user_logged_in = False
-    for key in ("user_email", "user_id", "_sb_access_token", "_sb_refresh_token", "pool_loaded_for"):
+    for key in ("user_email", "user_id", "email_confirmed", "_sb_access_token", "_sb_refresh_token", "pool_loaded_for"):
         st.session_state[key] = None
 
 
@@ -235,22 +249,44 @@ def render_auth(ctx: Ctx, prefix: str):
     with signup_tab:
         email = st.text_input("Email", key=f"{prefix}_signup_email")
         password = st.text_input("Password", type="password", key=f"{prefix}_signup_password")
+        st.info(VERIFY_NOTICE)
         accepted = st.checkbox(SIGNUP_CHECKBOX, key=f"{prefix}_signup_terms")
         if st.button("Create account", key=f"{prefix}_signup_button"):
+            blocked = signup_block_reason(email)
             if not email or not password:
                 st.error("Enter both email and password.")
+            elif blocked:
+                st.error(blocked)
             elif not accepted:
                 st.error("Accept the Terms and Privacy Policy and confirm you are 18 or older.")
             elif not allow(_throttle_bucket("signup"), SIGNUP_LIMIT, SIGNUP_WINDOW_SECONDS):
                 st.error("Too many account attempts. Wait and try again.")
             else:
+                try:
+                    from store import reserve_signup
+
+                    reserve_signup(ctx.supabase, email.strip(), local_sandbox=ctx.local_sandbox)
+                except ValueError as exc:
+                    st.error(str(exc))
+                    return
+                except Exception as exc:
+                    text = str(exc).lower()
+                    if "daily signup limit" in text:
+                        st.error("New accounts are paused for today. Try again tomorrow.")
+                    elif "already has an account" in text:
+                        st.error("That email already has an account.")
+                    elif "regular email" in text:
+                        st.error("Use a regular email address. Disposable addresses are not accepted.")
+                    else:
+                        st.error(f"Sign up failed: {exc}")
+                    return
                 response, error = _sign_up(ctx, email.strip(), password)
                 if error:
                     st.error(f"Sign up failed: {error}")
                 elif _auth_user(response) is not None and not _auth_session(response):
                     st.session_state.terms_accepted_at = _now()
                     st.session_state.terms_version = TERMS_VERSION
-                    st.info("Check your email and confirm the account, then log in.")
+                    st.info("Check your email and confirm the account, then log in. " + VERIFY_GATE)
                 else:
                     st.session_state.terms_accepted_at = _now()
                     st.session_state.terms_version = TERMS_VERSION
@@ -269,10 +305,16 @@ def _apply_demo(ctx: Ctx):
         st.session_state.lookup_query = company
         st.session_state.active_lookup = company
         st.session_state.nav = "Look up a company"
-    if query_param(params, "demo_login") != "0":
+    if query_param(params, "demo_unconfirmed") == "1":
+        st.session_state.user_logged_in = True
+        st.session_state.user_email = "unconfirmed@example.com"
+        st.session_state.user_id = DEMO_USER_ID
+        st.session_state.email_confirmed = False
+    elif query_param(params, "demo_login") != "0":
         st.session_state.user_logged_in = True
         st.session_state.user_email = DEMO_EMAIL
         st.session_state.user_id = DEMO_USER_ID
+        st.session_state.email_confirmed = True
     st.session_state._demo_applied = True
 
 
@@ -317,7 +359,7 @@ def _delete_saved(ctx: Ctx):
         return
     _sign_out(ctx)
     st.session_state["_delete_note"] = (
-        "Your jobs and pooling choice were removed. To delete the login itself, email [CONTACT EMAIL]. "
+        f"Your jobs and pooling choice were removed. To delete the login itself, email {CONTACT_EMAIL}. "
         "Account data is removed within 30 days."
     )
 
@@ -370,6 +412,9 @@ def _my_jobs(ctx: Ctx):
     if not st.session_state.get("user_logged_in"):
         st.info("Log in with email to keep a job log.")
         render_auth(ctx, "jobs")
+        return
+    if not st.session_state.get("email_confirmed"):
+        st.warning(VERIFY_GATE)
         return
     user_id = st.session_state.user_id
     try:
@@ -591,6 +636,10 @@ def _lookup(ctx: Ctx):
         render_auth(ctx, "lookup")
         _lookup_disclaimer()
         return
+    if not st.session_state.get("email_confirmed"):
+        st.warning(VERIFY_GATE)
+        _lookup_disclaimer()
+        return
     picked = st.session_state.pop("_lookup_pick", None)
     if picked:
         st.session_state.lookup_query = picked
@@ -656,6 +705,9 @@ def _pooling(ctx: Ctx):
     if not st.session_state.get("user_logged_in"):
         st.info("Log in to turn pooling on or off. It stays off until you turn it on.")
         render_auth(ctx, "pool")
+        return
+    if not st.session_state.get("email_confirmed"):
+        st.warning(VERIFY_GATE)
         return
     user_id = st.session_state.user_id
     try:

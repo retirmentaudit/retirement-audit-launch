@@ -90,7 +90,7 @@ def test_fewer_than_five_notaries_is_withheld_even_with_enough_jobs():
     jobs = []
     profiles = []
     for index, user in enumerate(("a", "b", "c", "d")):
-        profiles.append({"user_id": user, "pool_opt_in": True})
+        profiles.append({"user_id": user, "pool_opt_in": True, "email_verified": True, "created_at": "2020-01-01"})
         for n in range(3):
             jobs.append(_paid(user, "acme", index * 10 + n))
     assert len(jobs) >= MIN_POOLED_JOBS
@@ -101,7 +101,7 @@ def test_fewer_than_five_notaries_is_withheld_even_with_enough_jobs():
 
 def test_more_than_25_percent_from_one_notary_is_withheld():
     users = ("a", "b", "c", "d", "e")
-    profiles = [{"user_id": user, "pool_opt_in": True} for user in users]
+    profiles = [{"user_id": user, "pool_opt_in": True, "email_verified": True, "created_at": "2020-01-01"} for user in users]
     counts = {"a": 3, "b": 2, "c": 2, "d": 2, "e": 1}
     jobs = []
     offset = 0
@@ -110,12 +110,13 @@ def test_more_than_25_percent_from_one_notary_is_withheld():
             jobs.append(_paid(user, "acme", offset))
             offset += 1
     assert len(jobs) == MIN_POOLED_JOBS
+    _ensure_mature(jobs, users)
     assert score_company(jobs, profiles, "acme", AS_OF).enough_data is False
 
 
 def test_exactly_25_percent_still_publishes():
     users = ("a", "b", "c", "d", "e")
-    profiles = [{"user_id": user, "pool_opt_in": True} for user in users]
+    profiles = [{"user_id": user, "pool_opt_in": True, "email_verified": True, "created_at": "2020-01-01"} for user in users]
     counts = {"a": 3, "b": 3, "c": 2, "d": 2, "e": 2}
     jobs = []
     offset = 0
@@ -123,19 +124,21 @@ def test_exactly_25_percent_still_publishes():
         for _ in range(count):
             jobs.append(_paid(user, "acme", offset))
             offset += 1
+    _ensure_mature(jobs, users)
     score = score_company(jobs, profiles, "acme", AS_OF)
     assert score.enough_data is True
 
 
 def test_an_even_split_at_the_minimum_is_published():
     users = ("a", "b", "c", "d", "e")
-    profiles = [{"user_id": user, "pool_opt_in": True} for user in users]
+    profiles = [{"user_id": user, "pool_opt_in": True, "email_verified": True, "created_at": "2020-01-01"} for user in users]
     jobs = []
     offset = 0
     for user in users:
         jobs.append(_paid(user, "acme", offset))
         jobs.append(_paid(user, "acme", offset + 1))
         offset += 2
+    _ensure_mature(jobs, users)
     score = score_company(jobs, profiles, "acme", AS_OF)
     assert score.enough_data is True
     assert score.sample_bucket == "10-24"
@@ -144,7 +147,7 @@ def test_an_even_split_at_the_minimum_is_published():
 
 def test_fewer_than_three_paid_jobs_hides_the_figure():
     users = ("a", "b", "c", "d", "e")
-    profiles = [{"user_id": user, "pool_opt_in": True} for user in users]
+    profiles = [{"user_id": user, "pool_opt_in": True, "email_verified": True, "created_at": "2020-01-01"} for user in users]
     jobs = []
     for index, user in enumerate(users):
         jobs.append(_paid(user, "acme", index))
@@ -154,18 +157,20 @@ def test_fewer_than_three_paid_jobs_hides_the_figure():
     jobs[4]["paid_on"] = None
     paid = [row for row in jobs if row["paid_on"]]
     assert len(paid) == 2
+    _ensure_mature(jobs, users)
     assert score_company(jobs, profiles, "acme", AS_OF).enough_data is False
 
 
 def test_jobs_older_than_24_months_are_not_counted():
     users = ("a", "b", "c", "d", "e")
-    profiles = [{"user_id": user, "pool_opt_in": True} for user in users]
+    profiles = [{"user_id": user, "pool_opt_in": True, "email_verified": True, "created_at": "2020-01-01"} for user in users]
     jobs = []
     offset = 0
     for user in users:
         jobs.append(_paid(user, "acme", offset))
         jobs.append(_paid(user, "acme", offset + 1))
         offset += 2
+    _ensure_mature(jobs, users)
     assert score_company(jobs, profiles, "acme", AS_OF).enough_data is True
     for row in jobs:
         row["job_date"] = (AS_OF - timedelta(days=800)).isoformat()
@@ -288,6 +293,37 @@ def test_company_response_is_stored_as_pending_and_not_a_published_note():
     }
 
 
+def test_unverified_or_new_accounts_are_left_out_of_the_pool():
+    users = ("a", "b", "c", "d", "e")
+    jobs = []
+    offset = 0
+    for user in users:
+        for _ in range(3):
+            jobs.append(_paid(user, "acme", offset))
+            offset += 1
+    profiles = [
+        {"user_id": user, "pool_opt_in": True, "email_verified": True, "created_at": "2020-01-01"}
+        for user in users
+    ]
+    assert score_company(jobs, profiles, "acme", AS_OF).enough_data is True
+    profiles[0]["email_verified"] = False
+    assert score_company(jobs, profiles, "acme", AS_OF).enough_data is False
+    profiles[0]["email_verified"] = True
+    profiles[0]["created_at"] = (AS_OF - timedelta(days=3)).isoformat()
+    assert score_company(jobs, profiles, "acme", AS_OF).enough_data is False
+
+
+def test_disposable_email_is_blocked_and_the_daily_cap_is_enforced():
+    from engine import signup_block_reason, signup_daily_limit_message
+    from thresholds import DAILY_SIGNUP_CAP
+
+    assert signup_block_reason("notary@example.com") is None
+    assert signup_block_reason("a@mailinator.com") is not None
+    assert signup_block_reason("a@YOPMAIL.com") is not None
+    assert signup_daily_limit_message(DAILY_SIGNUP_CAP - 1) is None
+    assert signup_daily_limit_message(DAILY_SIGNUP_CAP) is not None
+
+
 def test_company_names_block_accusations_urls_phones_and_extra_sentences():
     assert company_name_error("Acme Signing LLC") is None
     for bad in (
@@ -313,6 +349,16 @@ def test_duplicate_jobs_are_rejected():
     )
     assert not duplicate_job(existing, user_id="user-2", company_key="acme", job_date=day, fee_cents=12500)
     assert DUPLICATE_JOB_MESSAGE.startswith("That job")
+
+
+def _ensure_mature(jobs, users):
+    for user in users:
+        owned = sum(1 for row in jobs if row.get("user_id") == user)
+        for n in range(3 - owned):
+            extra = _paid(user, "other co", 800 + len(jobs) + n)
+            extra["company_key"] = "other co"
+            extra["fee_cents"] = 40 + n
+            jobs.append(extra)
 
 
 def _unpaid(user: str, company: str, offset: int) -> dict:

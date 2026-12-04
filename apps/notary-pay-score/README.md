@@ -2,7 +2,7 @@
 
 Streamlit entrypoint: `apps/notary-pay-score/app.py`. A free log for loan-signing notaries, plus anonymous figures for how long a company takes to pay. The migration in this repo is not applied by this change. Nothing here is deployed.
 
-The visible name is a working title. The folder stays `apps/notary-pay-score`. "Pay Score" is not used: PAYSCORE is a registered trademark (Reg. 7430138).
+The visible name is a working title. The folder stays `apps/notary-pay-score`. A registered mark, Reg. 7430138, is why that older title is not used.
 
 ## What a notary can do
 
@@ -80,4 +80,4 @@ Sample companies are fictional. The signed-in demo notary is opted out, so their
 
 ## Before this is used for real
 
-The terms and privacy policy are drafts. These placeholders are still open for Jacob: `[LEGAL ENTITY NAME, LLC]`, `[ADDRESS]`, `[CONTACT EMAIL]`, `[DATE]`, `[STATE]`, `[EMAIL]`, and `[AAA/JAMS]`.
+The terms and privacy policy are drafts effective December 3, 2026. Contact email is retirementaudit@gmail.com. Arbitration is AAA under its Consumer Arbitration Rules, with a small-claims carve-out. These placeholders are still open: `[LEGAL ENTITY NAME, LLC]`, `[BUSINESS ADDRESS]`, and `[GOVERNING STATE]`.

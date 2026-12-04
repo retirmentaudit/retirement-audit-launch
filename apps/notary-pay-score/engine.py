@@ -24,8 +24,29 @@ from thresholds import (
     MIN_POOLED_JOBS,
     NAME_MAX_LENGTH,
     PCT_BUCKET,
+    DAILY_SIGNUP_CAP,
+    MIN_ACCOUNT_AGE_DAYS,
+    MIN_JOBS_BEFORE_POOL,
     POOL_WINDOW_MONTHS,
 )
+
+DISPOSABLE_EMAIL_DOMAINS = frozenset({
+    "10minutemail.com",
+    "dispostable.com",
+    "fakeinbox.com",
+    "getnada.com",
+    "guerrillamail.com",
+    "guerrillamailblock.com",
+    "maildrop.cc",
+    "mailinator.com",
+    "mailnesia.com",
+    "sharklasers.com",
+    "temp-mail.org",
+    "tempmail.com",
+    "throwawaymail.com",
+    "trashmail.com",
+    "yopmail.com",
+})
 
 # Used only by search_name_key. Keep this list in sync with private.search_name_key.
 SUFFIX_TOKENS = (
@@ -240,14 +261,51 @@ def _in_window(row: dict, as_of: date) -> bool:
     return job_day is not None and job_day >= months_ago(as_of, POOL_WINDOW_MONTHS)
 
 
+def email_domain(email: str | None) -> str:
+    text = (email or "").strip().lower()
+    if "@" not in text:
+        return ""
+    return text.rsplit("@", 1)[-1]
+
+
+def signup_block_reason(email: str | None) -> str | None:
+    text = (email or "").strip()
+    if _EMAIL.fullmatch(text) is None:
+        return "Enter an email address."
+    if email_domain(text) in DISPOSABLE_EMAIL_DOMAINS:
+        return "Use a regular email address. Disposable addresses are not accepted."
+    return None
+
+
+def signup_daily_limit_message(existing_today: int) -> str | None:
+    if existing_today >= DAILY_SIGNUP_CAP:
+        return "New accounts are paused for today. Try again tomorrow."
+    return None
+
+
+def can_contribute(profile: dict, job_count: int, as_of: date) -> bool:
+    """Opted-in, confirmed email, account at least 7 days old, and 3 or more jobs."""
+    if not profile.get("pool_opt_in") or not profile.get("email_verified"):
+        return False
+    created = _as_date(profile.get("created_at"))
+    if created is None or (as_of - created).days < MIN_ACCOUNT_AGE_DAYS:
+        return False
+    return job_count >= MIN_JOBS_BEFORE_POOL
+
+
 def pooled_jobs(jobs: list[dict], profiles: list[dict], company_key: str, as_of: date) -> list[dict]:
-    """Opted-in jobs from the last 24 months. Opting out drops them immediately."""
-    opted_in = {row["user_id"] for row in profiles if row.get("pool_opt_in")}
+    """Eligible opted-in jobs from the last 24 months. Opting out drops them immediately."""
+    counts = Counter(row.get("user_id") for row in jobs)
+    eligible = {
+        row["user_id"]
+        for row in profiles
+        if can_contribute(row, counts[row["user_id"]], as_of)
+    }
     return [
         row
         for row in jobs
         if row.get("company_key") == company_key
-        and row.get("user_id") in opted_in
+        and row.get("user_id") in eligible
         and _in_window(row, as_of)
     ]
 
@@ -441,6 +499,7 @@ def new_profile(user_id: str, now_iso: str, terms_accepted_at: str, terms_versio
         "pool_opt_in_updated_at": None,
         "terms_accepted_at": terms_accepted_at,
         "terms_version": terms_version,
+        "email_verified": False,
         "created_at": now_iso,
         "updated_at": now_iso,
     }

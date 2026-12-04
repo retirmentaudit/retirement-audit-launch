@@ -27,6 +27,8 @@ def _text(at) -> str:
     parts = [block.value for block in at.markdown]
     parts += [block.value for block in at.caption]
     parts += [block.value for block in at.info]
+    if hasattr(at, "warning"):
+        parts += [block.value for block in at.warning]
     parts += [block.value for block in at.success]
     if hasattr(at, "metric"):
         parts += [f"{block.label} {block.value}" for block in at.metric]
@@ -115,8 +117,14 @@ def test_terms_page_keeps_the_state_placeholder(demo_env):
     assert not at.exception
     text = _text(at)
     assert "Terms of Service" in text
-    assert "[STATE]" in text
+    assert "[GOVERNING STATE]" in text
     assert "[LEGAL ENTITY NAME, LLC]" in text
+    assert "[BUSINESS ADDRESS]" in text
+    assert "retirementaudit@gmail.com" in text
+    assert "December 3, 2026" in text
+    assert "Consumer Arbitration Rules" in text
+    assert "[EMAIL]" not in text
+    assert "[DATE]" not in text
 
 
 def test_a_response_is_saved_for_review_and_not_shown_as_a_figure(demo_env):
@@ -141,6 +149,26 @@ def test_add_job_requires_the_attestation(demo_env):
     next(button for button in at.button if button.label == "Add job").click().run()
     assert any("accurate" in error.value for error in at.error)
     assert "Cedar Route Signings" not in _text(at)
+
+
+def test_signup_explains_email_confirmation(demo_env):
+    at = _app({"view": "jobs", "demo_login": "0"}).run()
+    assert not at.exception, at.exception
+    text = _text(at)
+    assert "I agree to the Terms of Service and Privacy Policy, and I confirm I am 18 or older." in text
+    assert "confirmation link" in text
+    assert "until that email is confirmed" in text
+
+
+def test_unconfirmed_email_cannot_see_figures_or_log_jobs(demo_env):
+    at = _app({"view": "lookup", "company": "Northstar Closing Desk", "demo_unconfirmed": "1"}).run()
+    assert not at.exception, at.exception
+    text = _text(at)
+    assert "Confirm your email" in text
+    assert "Average days to payment (paid jobs only)" not in text
+    jobs = _app({"view": "jobs", "demo_unconfirmed": "1"}).run()
+    assert "Confirm your email" in _text(jobs)
+    assert not any(button.label == "Add job" for button in jobs.button)
 
 
 def test_lookup_requires_sign_in(demo_env):

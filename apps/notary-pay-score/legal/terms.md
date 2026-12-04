@@ -1,5 +1,5 @@
 # Terms of Service — Notary Payment Tracker (working name) (DRAFT — attorney review required)
-Last updated: [DATE] · Operated by [LEGAL ENTITY NAME, LLC] ("we," "us"), [ADDRESS], [CONTACT EMAIL]
+Effective date: December 3, 2026 · Last updated: December 3, 2026 · Operated by [LEGAL ENTITY NAME, LLC] ("we," "us"), [BUSINESS ADDRESS], retirementaudit@gmail.com
 
 **1. Acceptance.** By using Notary Payment Tracker (the "Service") you agree to these Terms. If you don't agree, don't use the Service. You must be 18 or older and in the United States. Creating an account requires you to accept these Terms and the Privacy Policy and to confirm that you are 18 or older.
 
@@ -9,15 +9,15 @@ Last updated: [DATE] · Operated by [LEGAL ENTITY NAME, LLC] ("we," "us"), [ADDR
 
 **4. Your attestation.** When you save a job you attest that the entry is accurate and from your own signing job. You will not enter another person's job, a guessed date, or a job you did not do. You can correct or delete your own entries. You will not use the Service to post opinions, accusations, or comments about a company. The Service does not accept reviews or ratings.
 
-**5. Pooling.** Pooling is off until you turn it on. If you turn it on, your jobs may be included in combined figures for the company name you entered. Those figures do not show your name, your email, your fee, or the date of any single job. You may turn pooling off later, and your jobs then leave the figures. Your private log remains until you delete it. We may withhold a figure when the combined entries are too few to publish.
+**5. Pooling.** Pooling is off until you turn it on. If you turn it on, your jobs may be included in combined figures for the company name you entered, but only after your email is confirmed, the account is at least 7 days old, and you have logged at least 3 jobs. Those figures do not show your name, your email, your fee, or the date of any single job. You may turn pooling off later, and your jobs then leave the figures. Your private log remains until you delete it. We may withhold a figure when the combined entries are too few to publish.
 
-**6. Company responses.** A company may send a request asking us to look at a figure. We store the company name, a contact email, and the message. **We may review it. We do not publish the message, and sending a request does not by itself change a figure.** We do not promise a particular outcome or a particular response time. A closed request is deleted 12 months after it is closed, unless a dispute is still open.
+**6. Company responses.** A company may send a request asking us to look at a figure. We store the company name, a contact email, and the message. **We may review it. We do not publish the message, and sending a request does not by itself change a figure.** We do not promise a particular outcome or a particular response time. A closed request is deleted 24 months after it is closed, unless a dispute is still open.
 
-**7. Accounts.** You're responsible for your login and activity under your account. Don't enter a Social Security number, driver's license number, bank account number, or a client's personal information. The Service does not need them.
+**7. Accounts.** You're responsible for your login and activity under your account. One confirmed email can have one account. You must confirm that email before you log jobs, turn on pooling, or view company figures. Don't enter a Social Security number, driver's license number, bank account number, or a client's personal information. The Service does not need them.
 
 **8. Price.** This version of the Service is free. A future annual plan may be offered at the price shown in the app (currently a placeholder of about $29.99 per year). **No payment is collected in this version, and the plan cannot be purchased here.** If we later charge for a plan, we will show the price and the terms before you pay. We don't promise any particular payment speed, fee, or outcome from a company.
 
-**9. Acceptable use.** No scraping, reverse engineering, reselling, automated access, unlawful use, or use of the Service to harass or threaten any person or company. Do not attempt to identify a notary from the combined figures. Do not submit fake entries, duplicate jobs, or jobs that are not your own. Do not create multiple accounts.
+**9. Acceptable use.** No scraping, reverse engineering, reselling, automated access, unlawful use, or use of the Service to harass or threaten any person or company. Do not attempt to identify a notary from the combined figures. Do not submit fake entries, duplicate jobs, or jobs that are not your own. Do not create multiple accounts. One account per confirmed email. Do not sign up with a disposable or throwaway email address. A new account's jobs are not included in company figures until the email is confirmed, the account is at least 7 days old, and at least 3 jobs have been logged. We also cap how many new accounts can be created in a day.
 
 **10. Intellectual property.** The Service and its content, other than the facts you enter, belong to us or our licensors.
 
@@ -27,14 +27,14 @@ Last updated: [DATE] · Operated by [LEGAL ENTITY NAME, LLC] ("we," "us"), [ADDR
 
 **13. Indemnity.** You agree to indemnify us against claims arising from entries you submit, a message you send through the company-response form, your misuse of the Service, or your violation of these Terms.
 
-**14. Dispute resolution — arbitration and class-action waiver.** PLEASE READ CAREFULLY. Except for small-claims matters, any dispute will be resolved by binding individual arbitration administered by [AAA/JAMS] under its consumer rules, and **you and we waive the right to a jury trial and to participate in a class action.** You may opt out within 30 days of first accepting these Terms by emailing [EMAIL] with your name and the subject "Arbitration Opt-Out." Before filing, either party must send written notice and try to resolve the dispute informally for 30 days.
+**14. Dispute resolution — arbitration and class-action waiver.** PLEASE READ CAREFULLY. Except for matters that qualify for small-claims court, any dispute will be resolved by binding individual arbitration administered by the American Arbitration Association (AAA) under its Consumer Arbitration Rules, and **you and we waive the right to a jury trial and to participate in a class action.** You may opt out within 30 days of first accepting these Terms by emailing retirementaudit@gmail.com with your name and the subject "Arbitration Opt-Out." Before filing, either party must send written notice and try to resolve the dispute informally for 30 days.
 
-**15. Governing law.** Laws of [STATE], without regard to conflict-of-laws rules, and the Federal Arbitration Act.
+**15. Governing law.** Laws of [GOVERNING STATE], without regard to conflict-of-laws rules, and the Federal Arbitration Act.
 
-**16. Termination.** We may suspend or end access for violations. You may delete your saved log at any time. To delete the login itself, email [CONTACT EMAIL].
+**16. Termination.** We may suspend or end access for violations. You may delete your saved log at any time. To delete the login itself, email retirementaudit@gmail.com.
 
 **17. Changes.** We may update these Terms; material changes will be announced in the app or by email. Continued use means acceptance.
 
-**18. Contact.** [LEGAL ENTITY NAME, LLC], [ADDRESS], [CONTACT EMAIL].
+**18. Contact.** [LEGAL ENTITY NAME, LLC], [BUSINESS ADDRESS], retirementaudit@gmail.com.
 
-*Placeholders in [brackets] must be filled in, and this draft reviewed by a licensed attorney, before launch.*
+*The remaining placeholders are [LEGAL ENTITY NAME, LLC], [BUSINESS ADDRESS], and [GOVERNING STATE]. This draft still needs review by a licensed attorney before launch.*

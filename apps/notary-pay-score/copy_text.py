@@ -10,6 +10,15 @@ from thresholds import MAX_LARGEST_NOTARY_SHARE, MIN_DISTINCT_NOTARIES, MIN_PAID
 HEADLINE = "Notary Payment Tracker (working name)"
 TERMS_VERSION = "2026-12-draft"
 SIGNUP_CHECKBOX = "I agree to the Terms of Service and Privacy Policy, and I confirm I am 18 or older."
+VERIFY_NOTICE = (
+    "We email you a confirmation link. One account per email. "
+    "Logging jobs, pooling, and company figures stay closed until that email is confirmed."
+)
+VERIFY_GATE = (
+    "Confirm your email before you log jobs, turn on pooling, or view company figures. "
+    "Open the confirmation message, then log in again."
+)
+CONTACT_EMAIL = "retirementaudit@gmail.com"
 AVERAGE_LABEL = "Average days to payment (paid jobs only)"
 QUIET_LINE = "User-reported figures only. Not a statement of fact about any company. Not legal or financial advice."
 TAGLINE = "Log your signing jobs, then look up how long a company has taken to pay."
@@ -45,7 +54,9 @@ POOL_EXPLANATION = (
     "Your name, your email, your fees, and the date of each job are not shown. Days and percentages are rounded. "
     f"A company is listed only after at least {MIN_POOLED_JOBS} pooled jobs from the last {POOL_WINDOW_MONTHS} months, "
     f"from at least {MIN_DISTINCT_NOTARIES} notaries, with at least {MIN_PAID_JOBS} of those jobs paid, and only when "
-    f"no notary is more than {int(MAX_LARGEST_NOTARY_SHARE * 100)}% of that pool. Turn pooling off whenever you want. "
+    f"no notary is more than {int(MAX_LARGEST_NOTARY_SHARE * 100)}% of that pool. "
+    "Only a confirmed email is included, and only after the account is at least 7 days old and has logged at least 3 jobs. "
+    "Turn pooling off whenever you want. "
     "Your jobs leave the figures. Your private log stays."
 )
 
@@ -81,6 +92,9 @@ METHOD_PARAGRAPHS = (
     "The stored name keeps a trailing LLC or Inc., so those endings are not treated as the same company. "
     "Search suggestions can still offer a similar name with the ending ignored. You can pick a name that is "
     "already published, or a name you have used before.",
+    "Company figures include a job only when that notary confirmed their email, the account is at least 7 days old, "
+    "and they have logged at least 3 jobs. One account per confirmed email. Disposable email addresses are not accepted, "
+    "and there is a daily cap on new accounts.",
     "A company can send a correction request. We may review it. It is not posted on the lookup.",
 )
 

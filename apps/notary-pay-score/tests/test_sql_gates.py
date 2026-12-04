@@ -39,7 +39,12 @@ create database notary_pay_score_test;
 
 STUB = r"""
 create schema if not exists auth;
-create table if not exists auth.users (id uuid primary key);
+create table if not exists auth.users (
+  id uuid primary key,
+  email text,
+  email_confirmed_at timestamptz,
+  created_at timestamptz not null default now()
+);
 create or replace function auth.uid()
 returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
@@ -118,17 +123,34 @@ def test_sql_score_matches_python_and_hides_a_small_sample(database):
                     "fee_cents": fee,
                 }
             )
+        filler_day = today - timedelta(days=15)
+        value_rows.append(
+            f"('{user}', 'Other Co', 'other', '{filler_day.isoformat()}', {20000 + index}, '{(filler_day + timedelta(days=2)).isoformat()}', true)"
+        )
+        py_jobs.append(
+            {
+                "user_id": user,
+                "company_name": "Other Co",
+                "company_key": "other co",
+                "job_date": filler_day.isoformat(),
+                "paid_on": (filler_day + timedelta(days=2)).isoformat(),
+                "fee_cents": 20000 + index,
+            }
+        )
     value_rows.append(
         f"('{USER_A}', 'Birch Lane Signings', 'x', '{(today - timedelta(days=10)).isoformat()}', 8000, '{(today - timedelta(days=5)).isoformat()}', true)"
     )
     value_rows.append(
         f"('{USER_B}', 'Birch Lane Signings', 'x', '{(today - timedelta(days=12)).isoformat()}', 8500, null, true)"
     )
-    user_list = ", ".join(f"('{user}')" for user in users)
+    user_list = ", ".join(
+        f"('{user}', '{user[:8]}@example.com', now() - interval '30 days', now() - interval '30 days')"
+        for user in users
+    )
     profile_list = ", ".join(f"('{user}', true)" for user in users)
     _query(
         f"""
-        insert into auth.users (id) values {user_list};
+        insert into auth.users (id, email, email_confirmed_at, created_at) values {user_list};
         insert into public.notary_pay_profiles (user_id, pool_opt_in) values {profile_list};
         insert into public.notary_pay_jobs
           (user_id, company_name, company_key, job_date, fee_cents, paid_on, attested)
@@ -136,7 +158,7 @@ def test_sql_score_matches_python_and_hides_a_small_sample(database):
         """
     )
     keys = _query("select string_agg(distinct company_key, ',' order by company_key) from public.notary_pay_jobs;")
-    assert keys == "acme signing,birch lane signings"
+    assert keys == "acme signing,birch lane signings,other co"
     _query(
         """
         insert into public.notary_pay_jobs
@@ -152,7 +174,15 @@ def test_sql_score_matches_python_and_hides_a_small_sample(database):
     assert separated == "acme signing llc"
 
     jobs = []
-    profiles = [{"user_id": user, "pool_opt_in": True} for user in users]
+    profiles = [
+        {
+            "user_id": user,
+            "pool_opt_in": True,
+            "email_verified": True,
+            "created_at": (today - timedelta(days=30)).isoformat(),
+        }
+        for user in users
+    ]
     expected = score_company(py_jobs, profiles, "acme signing", today)
     assert expected.enough_data is True
     row = _as_notary(
@@ -220,7 +250,7 @@ def test_a_notary_sees_only_their_rows_and_cannot_forge_one(database):
         """
     )
     # set_config prints the uuid, then the count. Keep the last line.
-    assert visible.splitlines()[-1] == "4"
+    assert visible.splitlines()[-1] == "5"
     forged = _query(
         f"""
         set session authorization notary_tester;
@@ -338,8 +368,8 @@ def test_plain_names_duplicates_and_twelve_month_deletion(database):
         insert into public.notary_pay_responses
           (company_name, company_key, contact_email, message, status, dispute_open, closed_at)
         values
-          ('Acme', 'acme', 'old@example.com', 'old request text here', 'closed', false, now() - interval '13 months'),
-          ('Acme', 'acme', 'keep@example.com', 'keep this request please', 'closed', true, now() - interval '13 months'),
+          ('Acme', 'acme', 'old@example.com', 'old request text here', 'closed', false, now() - interval '25 months'),
+          ('Acme', 'acme', 'keep@example.com', 'keep this request please', 'closed', true, now() - interval '25 months'),
           ('Acme', 'acme', 'new@example.com', 'recent closed request', 'closed', false, now() - interval '1 month');
         """
     )
@@ -353,3 +383,16 @@ def test_plain_names_duplicates_and_twelve_month_deletion(database):
         """
     )
     assert kept == "keep@example.com,new@example.com"
+    disposable = _psql("select public.reserve_notary_signup('person@mailinator.com');", DB)
+    assert disposable.returncode != 0
+    assert "regular email" in disposable.stderr
+    _query(
+        """
+        insert into public.notary_pay_signups (email, created_at)
+        select 'flood' || g || '@example.com', now()
+        from generate_series(1, 50) as g;
+        """
+    )
+    capped = _psql("select public.reserve_notary_signup('one-more@example.com');", DB)
+    assert capped.returncode != 0
+    assert "daily signup limit" in capped.stderr

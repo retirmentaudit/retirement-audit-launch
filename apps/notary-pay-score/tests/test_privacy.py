@@ -124,7 +124,18 @@ def test_legal_drafts_keep_placeholders_and_the_attestation():
     terms = terms_markdown()
     privacy = privacy_markdown()
     assert "[LEGAL ENTITY NAME, LLC]" in terms and "[LEGAL ENTITY NAME, LLC]" in privacy
-    assert "[STATE]" in terms
+    assert "[GOVERNING STATE]" in terms
+    assert "retirementaudit@gmail.com" in terms
+    assert "December 3, 2026" in terms
+    assert "Consumer Arbitration Rules" in terms
+    assert "small-claims" in terms
+    assert "[EMAIL]" not in terms
+    assert "[DATE]" not in terms
+    assert "[CONTACT EMAIL]" not in terms
+    assert "[AAA/JAMS]" not in terms
+    assert "24 months" in privacy
+    assert "7 days" in terms
+    assert "disposable" in terms.lower()
     assert "DRAFT" in terms and "DRAFT" in privacy
     assert "arbitration" in terms.lower()
     assert "not a statement of fact" in terms.lower()

@@ -90,6 +90,8 @@ def _profile(user_id: str, opted_in: bool) -> dict:
         "pool_opt_in_updated_at": None,
         "terms_accepted_at": "2026-01-01T00:00:00+00:00",
         "terms_version": "2026-12-draft",
+        "email_verified": True,
+        "email": f"{user_id}@example.com",
         "created_at": "2026-01-01T00:00:00+00:00",
         "updated_at": "2026-01-01T00:00:00+00:00",
     }
@@ -118,6 +120,9 @@ def seed_store(today: date | None = None) -> dict:
         _job(NOTARY_E, "Northstar Closing Desk", north, _ago(today, 200), 9000, None, "seed-n8"),
         _job(NOTARY_F, "Northstar Closing Desk", north, _ago(today, 18), 15000, _ago(today, 8), "seed-n9"),
         _job(NOTARY_F, "Northstar Closing Desk", north, _ago(today, 28), 15500, _ago(today, 13), "seed-n10"),
+        _job(NOTARY_D, "Cedar Route Signings", "cedar route signings", _ago(today, 12), 6000, _ago(today, 6), "seed-c1"),
+        _job(NOTARY_E, "Cedar Route Signings", "cedar route signings", _ago(today, 11), 6100, _ago(today, 5), "seed-c2"),
+        _job(NOTARY_F, "Cedar Route Signings", "cedar route signings", _ago(today, 9), 6200, _ago(today, 4), "seed-c3"),
         _job(NOTARY_B, "Birch Lane Signings", birch, _ago(today, 10), 8000, _ago(today, 5), "seed-b1"),
         _job(NOTARY_C, "Birch Lane Signings", birch, _ago(today, 15), 8500, None, "seed-b2"),
         _job(DEMO_USER_ID, "Northstar Closing Desk", north, _ago(today, 40), 12500, _ago(today, 21), "seed-me1"),
