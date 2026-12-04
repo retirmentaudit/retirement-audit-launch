@@ -111,7 +111,7 @@ def test_not_enough_data_and_opt_in_copy():
     assert "not shown" in RESPONSE_SAVED
     joined = " ".join(BULLETS)
     assert "free" in joined.lower()
-    assert "$29.99/yr" in joined
+    assert "$1.99/yr" in joined
 
 
 def test_marketing_lines_stay_neutral():

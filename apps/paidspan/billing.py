@@ -1,15 +1,15 @@
 """Future annual plan. This version does not charge anyone.
 
 PLAN_PRICE_CENTS and PRICE_SECRET_NAME are the config hook for a later
-~$29.99/yr plan. CHARGE_FLOW_ENABLED stays False until a Checkout flow is
+$1.99/yr plan. CHARGE_FLOW_ENABLED stays False until a Checkout flow is
 intentionally built. start_annual_checkout always refuses, so flipping the
 flag without replacing this function still cannot create a Stripe charge.
 """
 
 PLAN_NAME = "Paidspan annual"
-PLAN_PRICE_CENTS = 2999
+PLAN_PRICE_CENTS = 199
 PLAN_INTERVAL = "year"
-PLAN_PRICE_LABEL = "$29.99/yr"
+PLAN_PRICE_LABEL = "$1.99/yr"
 CHARGE_FLOW_ENABLED = False
 PRICE_SECRET_NAME = "STRIPE_PRICE_ID_NOTARYPAY"
 

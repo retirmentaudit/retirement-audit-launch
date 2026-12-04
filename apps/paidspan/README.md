@@ -41,7 +41,7 @@ Company names are matched without regard to capital letters or punctuation. A tr
 
 ## Price
 
-This version is free. `billing.py` holds the placeholder for a later annual plan at **$29.99/yr** (`PLAN_PRICE_CENTS = 2999`, secret name `STRIPE_PRICE_ID_NOTARYPAY`). `CHARGE_FLOW_ENABLED` is false, and `start_annual_checkout` always refuses. The app does not import Stripe and does not create a Checkout Session. The home page shows the plan button disabled.
+This version is free. `billing.py` holds the placeholder for a later annual plan at **$1.99/yr** (`PLAN_PRICE_CENTS = 199`, secret name `STRIPE_PRICE_ID_NOTARYPAY`). `CHARGE_FLOW_ENABLED` is false, and `start_annual_checkout` always refuses. The app does not import Stripe and does not create a Checkout Session. The home page shows the plan button disabled.
 
 ## Secrets
 
