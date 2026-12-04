@@ -112,12 +112,14 @@ def test_company_response_form_is_present_and_not_a_public_board(demo_env):
     assert "Submit for review" in labels
 
 
-def test_terms_page_keeps_the_state_placeholder(demo_env):
+def test_terms_page_names_south_carolina_and_york_county(demo_env):
     at = _app({"view": "terms"}).run()
     assert not at.exception
     text = _text(at)
     assert "Terms of Service" in text
-    assert "[GOVERNING STATE]" in text
+    assert "South Carolina" in text
+    assert "York County" in text
+    assert "[GOVERNING STATE]" not in text
     assert "[LEGAL ENTITY NAME, LLC]" in text
     assert "[BUSINESS ADDRESS]" in text
     assert "retirementaudit@gmail.com" in text
@@ -125,6 +127,14 @@ def test_terms_page_keeps_the_state_placeholder(demo_env):
     assert "Consumer Arbitration Rules" in text
     assert "[EMAIL]" not in text
     assert "[DATE]" not in text
+    privacy = _app({"view": "privacy"}).run()
+    assert not privacy.exception
+    privacy_text = _text(privacy)
+    assert "South Carolina" in privacy_text
+    assert "York County, South Carolina" in privacy_text
+    assert "[GOVERNING STATE]" not in privacy_text
+    assert "[LEGAL ENTITY NAME, LLC]" in privacy_text
+    assert "[BUSINESS ADDRESS]" in privacy_text
 
 
 def test_a_response_is_saved_for_review_and_not_shown_as_a_figure(demo_env):

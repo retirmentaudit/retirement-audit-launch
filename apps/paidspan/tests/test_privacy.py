@@ -124,7 +124,10 @@ def test_legal_drafts_keep_placeholders_and_the_attestation():
     terms = terms_markdown()
     privacy = privacy_markdown()
     assert "[LEGAL ENTITY NAME, LLC]" in terms and "[LEGAL ENTITY NAME, LLC]" in privacy
-    assert "[GOVERNING STATE]" in terms
+    assert "[BUSINESS ADDRESS]" in terms and "[BUSINESS ADDRESS]" in privacy
+    assert "South Carolina" in terms and "South Carolina" in privacy
+    assert "York County, South Carolina" in terms and "York County, South Carolina" in privacy
+    assert "[GOVERNING STATE]" not in terms and "[GOVERNING STATE]" not in privacy
     assert "retirementaudit@gmail.com" in terms
     assert "December 3, 2026" in terms
     assert "Consumer Arbitration Rules" in terms

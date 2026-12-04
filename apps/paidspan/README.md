@@ -93,4 +93,4 @@ Sample companies are fictional. The signed-in demo notary is opted out, so their
 
 ## Before this is used for real
 
-The terms and privacy policy are drafts effective December 3, 2026. Contact email is retirementaudit@gmail.com. Arbitration is AAA under its Consumer Arbitration Rules, with a small-claims carve-out. These placeholders are still open: `[LEGAL ENTITY NAME, LLC]`, `[BUSINESS ADDRESS]`, and `[GOVERNING STATE]`.
+The terms and privacy policy are drafts effective December 3, 2026. Contact email is retirementaudit@gmail.com. Arbitration is AAA under its Consumer Arbitration Rules, with a small-claims carve-out. Governing law is South Carolina. Claims that are not subject to arbitration are brought in the courts located in York County, South Carolina. These placeholders are still open: `[LEGAL ENTITY NAME, LLC]` and `[BUSINESS ADDRESS]`.

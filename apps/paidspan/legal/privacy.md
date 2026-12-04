@@ -29,4 +29,6 @@ Effective date: December 3, 2026 · Last updated: December 3, 2026 · [LEGAL ENT
 
 **Changes.** We'll post updates here and note the date.
 
+**Governing law.** South Carolina law governs this policy, without regard to conflict-of-laws rules. Any claim that is not subject to arbitration is brought in the courts located in York County, South Carolina.
+
 *The remaining placeholders are [LEGAL ENTITY NAME, LLC] and [BUSINESS ADDRESS]. This draft still needs review by a licensed attorney before launch.*

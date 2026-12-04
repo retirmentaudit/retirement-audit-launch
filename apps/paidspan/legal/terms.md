@@ -27,9 +27,9 @@ Effective date: December 3, 2026 · Last updated: December 3, 2026 · Operated b
 
 **13. Indemnity.** You agree to indemnify us against claims arising from entries you submit, a message you send through the company-response form, your misuse of the Service, or your violation of these Terms.
 
-**14. Dispute resolution — arbitration and class-action waiver.** PLEASE READ CAREFULLY. Except for matters that qualify for small-claims court, any dispute will be resolved by binding individual arbitration administered by the American Arbitration Association (AAA) under its Consumer Arbitration Rules, and **you and we waive the right to a jury trial and to participate in a class action.** You may opt out within 30 days of first accepting these Terms by emailing retirementaudit@gmail.com with your name and the subject "Arbitration Opt-Out." Before filing, either party must send written notice and try to resolve the dispute informally for 30 days.
+**14. Dispute resolution — arbitration and class-action waiver.** PLEASE READ CAREFULLY. Except for matters that qualify for small-claims court, any dispute will be resolved by binding individual arbitration administered by the American Arbitration Association (AAA) under its Consumer Arbitration Rules, and **you and we waive the right to a jury trial and to participate in a class action.** You may opt out within 30 days of first accepting these Terms by emailing retirementaudit@gmail.com with your name and the subject "Arbitration Opt-Out." Before filing, either party must send written notice and try to resolve the dispute informally for 30 days. Any claim that is not subject to arbitration shall be brought in the courts located in York County, South Carolina.
 
-**15. Governing law.** Laws of [GOVERNING STATE], without regard to conflict-of-laws rules, and the Federal Arbitration Act.
+**15. Governing law.** Laws of South Carolina, without regard to conflict-of-laws rules, and the Federal Arbitration Act.
 
 **16. Termination.** We may suspend or end access for violations. You may delete your saved log at any time. To delete the login itself, email retirementaudit@gmail.com.
 
@@ -37,4 +37,4 @@ Effective date: December 3, 2026 · Last updated: December 3, 2026 · Operated b
 
 **18. Contact.** [LEGAL ENTITY NAME, LLC], [BUSINESS ADDRESS], retirementaudit@gmail.com.
 
-*The remaining placeholders are [LEGAL ENTITY NAME, LLC], [BUSINESS ADDRESS], and [GOVERNING STATE]. This draft still needs review by a licensed attorney before launch.*
+*The remaining placeholders are [LEGAL ENTITY NAME, LLC] and [BUSINESS ADDRESS]. This draft still needs review by a licensed attorney before launch.*
