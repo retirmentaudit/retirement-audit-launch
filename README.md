@@ -115,6 +115,10 @@ RETIREMENT_AUDIT_LOCAL_DEMO=1 python -m pytest tests
 
 Sister calculator in [`apps/loan-plan-audit/`](apps/loan-plan-audit/). Its Streamlit entry is `apps/loan-plan-audit/app.py`. Secrets, the $9 price id (`STRIPE_PRICE_ID_LOANAUDIT`), the unlock recording token (`UNLOCK_RECORD_TOKEN`), and the `loan_scenarios` / `unlocks` migrations are documented in that folder's README. It does not read `STRIPE_PRICE_ID_ONETIME` and it does not change Retirement Audit profiles.
 
+## Whodunit Night
+
+Party-kit generator in [`apps/whodunit-night/`](apps/whodunit-night/). Its Streamlit entry is `apps/whodunit-night/app.py`. It is not deployed and it has no public URL. It uses its own Stripe account. When that account exists, create a one-time $1.99 test price on it and put the id in `WHODUNIT_STRIPE_PRICE_ID`. Secrets (`WHODUNIT_STRIPE_SECRET_KEY`, `WHODUNIT_STRIPE_PRICE_ID`, `WHODUNIT_UNLOCK_RECORD_TOKEN`, optional `OPENAI_API_KEY`) and the migration are documented in that folder's README. The product description is "AI-assisted printable party game kits". This repo does not create a Stripe product or price.
+
 ## Dealer Fee Check
 
 Quote checker in [`apps/dealer-fee-audit/`](apps/dealer-fee-audit/). Its Streamlit entry is `apps/dealer-fee-audit/app.py`. Public URL: https://dealerfeecheck.streamlit.app. Secrets (`STRIPE_PRICE_ID_DEALERFEE`, `DEALERFEE_UNLOCK_RECORD_TOKEN`) and the migration are documented in that folder's README.

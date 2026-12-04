@@ -1,0 +1,827 @@
+{
+  "summary": {
+    "tone": "adult",
+    "seed": 11,
+    "theme": "Lanterns on Gull Pier",
+    "solvability_ok": true,
+    "culprit_role": "Captain Ness",
+    "culprit_played_by": "Casey",
+    "eliminated": [
+      "Dock Reed",
+      "Harper Glass",
+      "Sable Orth",
+      "Nedda Shore",
+      "Chef Brine"
+    ],
+    "opening": "The lanterns on Gull Pier were lit, the toasts were already a little too knowing, and Marlowe Voss, fictional and nobody's real date, was supposed to sign the pier over at nine. At 9:17 the lamps died. At 9:20 Marlowe was in the chart room, glass cracked, and would not wake up. There was already a wink, a bet, or a grudge at the table. Your friends did not do this. The characters you are playing might have.\n\nThe host asked for this mood, played as fiction: a petty rich dinner where the toasts get a little too knowing.\n\nCheeky innuendo about the characters. Nothing here is explicit, and nothing here is true about the players.\n\nThis is fiction for party fun; no guest has actually done anything; any resemblance is for laughs. AI-assisted.",
+    "cast": [
+      {
+        "played_by": "Alex",
+        "role": "Dock Reed",
+        "hook": "Collects the slip rent and the grudges."
+      },
+      {
+        "played_by": "Blair",
+        "role": "Harper Glass",
+        "hook": "Photographs everyone, whether they like it."
+      },
+      {
+        "played_by": "Casey",
+        "role": "Captain Ness",
+        "hook": "Won the regatta with a borrowed compass."
+      },
+      {
+        "played_by": "Drew",
+        "role": "Sable Orth",
+        "hook": "Predicts the weather and other people's evenings."
+      },
+      {
+        "played_by": "Eden",
+        "role": "Nedda Shore",
+        "hook": "Runs the lantern crew."
+      },
+      {
+        "played_by": "Frankie",
+        "role": "Chef Brine",
+        "hook": "Cooked the pairing for the toast."
+      }
+    ],
+    "preview": "The lanterns on Gull Pier were lit, the toasts were already a little too knowing, and Marlowe Voss, fictional and nobody's real date, was supposed to sign the pier over at nine. At 9:17 the lamps died. At 9:20 Marlowe was in the chart room, glass cracked, and would not wake up. There was already a wink, a bet, or a grudge at the table. Your friends did not do this. The characters you are playing might have.\n\nThe host asked for this mood, played as fiction: a petty rich dinner where the toasts get a little too knowing.\n\nCheeky innuendo about the characters. Nothing here is explicit, and nothing here is true about the players.\n\nThis is fiction for party fun; no guest has actually done anything; any resemblance is for laughs. AI-assisted.\n\nAlex is playing Dock Reed. Collects the slip rent and the grudges.\nBlair is playing Harper Glass. Photographs everyone, whether they like it.\nCasey is playing Captain Ness. Won the regatta with a borrowed compass.\nDrew is playing Sable Orth. Predicts the weather and other people's evenings.\nEden is playing Nedda Shore. Runs the lantern crew.\nFrankie is playing Chef Brine. Cooked the pairing for the toast."
+  },
+  "kit": {
+    "party": {
+      "theme_id": "harbor",
+      "vibe": "a petty rich dinner where the toasts get a little too knowing",
+      "tone": "adult",
+      "guests": [
+        {
+          "slot": 1,
+          "name": "Alex",
+          "age_range": "25-34",
+          "trait": "always steals the aux cord"
+        },
+        {
+          "slot": 2,
+          "name": "Blair",
+          "age_range": "35-44",
+          "trait": "brings a flask to brunch"
+        },
+        {
+          "slot": 3,
+          "name": "Casey",
+          "age_range": "25-34",
+          "trait": "cannot whisper"
+        },
+        {
+          "slot": 4,
+          "name": "Drew",
+          "age_range": "45-54",
+          "trait": "flirts with the punch"
+        },
+        {
+          "slot": 5,
+          "name": "Eden",
+          "age_range": "18-24",
+          "trait": "collects hotel soaps"
+        },
+        {
+          "slot": 6,
+          "name": "Frankie",
+          "age_range": "55-64",
+          "trait": "narrates everyone's business"
+        }
+      ],
+      "victim_mode": "npc",
+      "victim_slot": null,
+      "host_attested": true,
+      "guests_attested": true,
+      "warning_acked": true
+    },
+    "skeleton": {
+      "seed": 11,
+      "theme_id": "harbor",
+      "theme_title": "Lanterns on Gull Pier",
+      "tone": "adult",
+      "victim_id": "victim",
+      "culprit_id": "g3",
+      "motive": "Captain Ness is the only name Marlowe crossed off the pier transfer, and Captain Ness was about to be laughed out of the toast",
+      "means": "the chart-room nightcap, switched for the prop bottle from the crew's rude skit",
+      "opportunity": "Captain Ness was in the chart room from 9:11 p.m. to 9:19 p.m., while every other suspect was signed into the dock-clock.",
+      "window": [
+        1270,
+        1285
+      ],
+      "scene": "chart room",
+      "alibi_place": "dock-clock",
+      "alibi_keeper": "the night harbormaster",
+      "characters": [
+        {
+          "id": "g1",
+          "guest_slot": 1,
+          "guest_name": "Alex",
+          "age_range": "25-34",
+          "trait": "always steals the aux cord",
+          "role_name": "Dock Reed",
+          "costume": "knit cap and a rent ledger",
+          "hook": "Collects the slip rent and the grudges.",
+          "want": "Stop anyone from opening the ledger.",
+          "secret_tamer": "You skim the tip jar. It is petty and it is yours.",
+          "secret_adult": "You have been skimming the slip rent, and Marlowe finally noticed.",
+          "is_culprit": false,
+          "is_victim": false,
+          "is_suspect": true
+        },
+        {
+          "id": "g2",
+          "guest_slot": 2,
+          "guest_name": "Blair",
+          "age_range": "35-44",
+          "trait": "brings a flask to brunch",
+          "role_name": "Harper Glass",
+          "costume": "opera gloves and a tiny camera",
+          "hook": "Photographs everyone, whether they like it.",
+          "want": "Bury one picture Marlowe threatened to buy.",
+          "secret_tamer": "The camera was off. The prints are old.",
+          "secret_adult": "You sell candid photos. The real guests did not pose for anything.",
+          "is_culprit": false,
+          "is_victim": false,
+          "is_suspect": true
+        },
+        {
+          "id": "g3",
+          "guest_slot": 3,
+          "guest_name": "Casey",
+          "age_range": "25-34",
+          "trait": "cannot whisper",
+          "role_name": "Captain Ness",
+          "costume": "navy coat and a brass anchor pin",
+          "hook": "Won the regatta with a borrowed compass.",
+          "want": "Get the compass story buried before the toast.",
+          "secret_tamer": "You still have the compass and you 'forgot' to give it back.",
+          "secret_adult": "You and the spouse have been caught sharing one glass. Play it as a rumor about the character.",
+          "is_culprit": true,
+          "is_victim": false,
+          "is_suspect": true
+        },
+        {
+          "id": "g4",
+          "guest_slot": 4,
+          "guest_name": "Drew",
+          "age_range": "45-54",
+          "trait": "flirts with the punch",
+          "role_name": "Sable Orth",
+          "costume": "a tide chart and a cape",
+          "hook": "Predicts the weather and other people's evenings.",
+          "want": "Hide the bet slips.",
+          "secret_tamer": "The forecast was copied from the radio.",
+          "secret_adult": "You run a side bet on who leaves together.",
+          "is_culprit": false,
+          "is_victim": false,
+          "is_suspect": true
+        },
+        {
+          "id": "g5",
+          "guest_slot": 5,
+          "guest_name": "Eden",
+          "age_range": "18-24",
+          "trait": "collects hotel soaps",
+          "role_name": "Nedda Shore",
+          "costume": "sequins and a whistle",
+          "hook": "Runs the lantern crew.",
+          "want": "Stop anyone from opening a lamp base.",
+          "secret_tamer": "One lantern was never wired.",
+          "secret_adult": "You sold the copper out of the lanterns.",
+          "is_culprit": false,
+          "is_victim": false,
+          "is_suspect": true
+        },
+        {
+          "id": "g6",
+          "guest_slot": 6,
+          "guest_name": "Frankie",
+          "age_range": "55-64",
+          "trait": "narrates everyone's business",
+          "role_name": "Chef Brine",
+          "costume": "apron over velvet",
+          "hook": "Cooked the pairing for the toast.",
+          "want": "Keep the menu from being laughed at.",
+          "secret_tamer": "The 'house stock' came from a box.",
+          "secret_adult": "You were paid to serve a cheeky toast and a worse menu.",
+          "is_culprit": false,
+          "is_victim": false,
+          "is_suspect": true
+        },
+        {
+          "id": "victim",
+          "guest_slot": null,
+          "guest_name": null,
+          "age_range": null,
+          "trait": "",
+          "role_name": "Marlowe Voss",
+          "costume": "",
+          "hook": "a fictional shipping host who exists only for this party",
+          "want": "",
+          "secret_tamer": "",
+          "secret_adult": "",
+          "is_culprit": false,
+          "is_victim": true,
+          "is_suspect": false
+        }
+      ],
+      "clues": [
+        {
+          "id": "alibi-g1",
+          "round": 1,
+          "kind": "eliminates",
+          "dimension": "alibi",
+          "rules_out": [
+            "g1"
+          ],
+          "points_at": null,
+          "holder": "g2",
+          "when_minutes": 1272,
+          "where": "alibi",
+          "source_is_npc": true,
+          "fact": "Dock Reed is in the dock-clock book at 9:12 p.m.. the night harbormaster, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Dock Reed."
+        },
+        {
+          "id": "alibi-g2",
+          "round": 2,
+          "kind": "eliminates",
+          "dimension": "alibi",
+          "rules_out": [
+            "g2"
+          ],
+          "points_at": null,
+          "holder": "g3",
+          "when_minutes": 1272,
+          "where": "alibi",
+          "source_is_npc": true,
+          "fact": "Harper Glass is in the dock-clock book at 9:12 p.m.. the night harbormaster, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Harper Glass."
+        },
+        {
+          "id": "alibi-g4",
+          "round": 1,
+          "kind": "eliminates",
+          "dimension": "alibi",
+          "rules_out": [
+            "g4"
+          ],
+          "points_at": null,
+          "holder": "g5",
+          "when_minutes": 1272,
+          "where": "alibi",
+          "source_is_npc": true,
+          "fact": "Sable Orth is in the dock-clock book at 9:12 p.m.. the night harbormaster, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Sable Orth."
+        },
+        {
+          "id": "alibi-g5",
+          "round": 3,
+          "kind": "eliminates",
+          "dimension": "alibi",
+          "rules_out": [
+            "g5"
+          ],
+          "points_at": null,
+          "holder": "g6",
+          "when_minutes": 1272,
+          "where": "alibi",
+          "source_is_npc": true,
+          "fact": "Nedda Shore is in the dock-clock book at 9:12 p.m.. the night harbormaster, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Nedda Shore."
+        },
+        {
+          "id": "alibi-g6",
+          "round": 3,
+          "kind": "eliminates",
+          "dimension": "alibi",
+          "rules_out": [
+            "g6"
+          ],
+          "points_at": null,
+          "holder": "g1",
+          "when_minutes": 1272,
+          "where": "alibi",
+          "source_is_npc": true,
+          "fact": "Chef Brine is in the dock-clock book at 9:12 p.m.. the night harbormaster, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Chef Brine."
+        },
+        {
+          "id": "herring-g5",
+          "round": 1,
+          "kind": "red_herring",
+          "dimension": "object",
+          "rules_out": [],
+          "points_at": "g5",
+          "holder": "g6",
+          "when_minutes": 1240,
+          "where": "before",
+          "source_is_npc": true,
+          "fact": "A glove marked for Nedda Shore was in the chart room. It was left at 8:40 p.m., before the window, during a delivery the the night harbormaster noted. It does not put Nedda Shore in the chart room during the window."
+        },
+        {
+          "id": "herring-g6",
+          "round": 1,
+          "kind": "red_herring",
+          "dimension": "object",
+          "rules_out": [],
+          "points_at": "g6",
+          "holder": "g1",
+          "when_minutes": 1240,
+          "where": "before",
+          "source_is_npc": true,
+          "fact": "A glove marked for Chef Brine was in the chart room. It was left at 8:40 p.m., before the window, during a delivery the the night harbormaster noted. It does not put Chef Brine in the chart room during the window."
+        },
+        {
+          "id": "support-means",
+          "round": 2,
+          "kind": "supports",
+          "dimension": "means",
+          "rules_out": [],
+          "points_at": "g3",
+          "holder": "g2",
+          "when_minutes": 1266,
+          "where": "paper",
+          "source_is_npc": true,
+          "fact": "The means was the chart-room nightcap, switched for the prop bottle from the crew's rude skit. The tag is signed out to Captain Ness. the night harbormaster, who is not a guest, logged it from 9:06 p.m. to 9:19 p.m.. No other guest is on that tag."
+        },
+        {
+          "id": "support-opportunity",
+          "round": 3,
+          "kind": "supports",
+          "dimension": "opportunity",
+          "rules_out": [],
+          "points_at": "g3",
+          "holder": "g4",
+          "when_minutes": 1271,
+          "where": "scene",
+          "source_is_npc": true,
+          "fact": "The automatic camera at the chart room, which is not a guest, shows Captain Ness entering at 9:11 p.m. and leaving at 9:19 p.m.. No other suspect is in that doorway between 9:10 p.m. and 9:25 p.m.."
+        },
+        {
+          "id": "support-motive",
+          "round": 3,
+          "kind": "supports",
+          "dimension": "motive",
+          "rules_out": [],
+          "points_at": "g3",
+          "holder": "g4",
+          "when_minutes": null,
+          "where": "paper",
+          "source_is_npc": true,
+          "fact": "Captain Ness is the only name Marlowe crossed off the pier transfer, and Captain Ness was about to be laughed out of the toast. The draft is a document in the chart room, not a guest's word. It names Captain Ness and nobody else at the table."
+        },
+        {
+          "id": "color-g1-2",
+          "round": 2,
+          "kind": "color",
+          "dimension": "color",
+          "rules_out": [],
+          "points_at": null,
+          "holder": "g1",
+          "when_minutes": null,
+          "where": "none",
+          "source_is_npc": false,
+          "fact": "You notice nothing that moves the window. The room is loud. This card does not clear or accuse Dock Reed or anyone else."
+        },
+        {
+          "id": "color-g2-3",
+          "round": 3,
+          "kind": "color",
+          "dimension": "color",
+          "rules_out": [],
+          "points_at": null,
+          "holder": "g2",
+          "when_minutes": null,
+          "where": "none",
+          "source_is_npc": false,
+          "fact": "You notice nothing that moves the window. The room is loud. This card does not clear or accuse Harper Glass or anyone else."
+        },
+        {
+          "id": "color-g3-1",
+          "round": 1,
+          "kind": "color",
+          "dimension": "color",
+          "rules_out": [],
+          "points_at": null,
+          "holder": "g3",
+          "when_minutes": null,
+          "where": "none",
+          "source_is_npc": false,
+          "fact": "You notice nothing that moves the window. The room is loud. This card does not clear or accuse Captain Ness or anyone else."
+        },
+        {
+          "id": "color-g3-3",
+          "round": 3,
+          "kind": "color",
+          "dimension": "color",
+          "rules_out": [],
+          "points_at": null,
+          "holder": "g3",
+          "when_minutes": null,
+          "where": "none",
+          "source_is_npc": false,
+          "fact": "You notice nothing that moves the window. The room is loud. This card does not clear or accuse Captain Ness or anyone else."
+        },
+        {
+          "id": "color-g4-1",
+          "round": 1,
+          "kind": "color",
+          "dimension": "color",
+          "rules_out": [],
+          "points_at": null,
+          "holder": "g4",
+          "when_minutes": null,
+          "where": "none",
+          "source_is_npc": false,
+          "fact": "You notice nothing that moves the window. The room is loud. This card does not clear or accuse Sable Orth or anyone else."
+        },
+        {
+          "id": "color-g4-2",
+          "round": 2,
+          "kind": "color",
+          "dimension": "color",
+          "rules_out": [],
+          "points_at": null,
+          "holder": "g4",
+          "when_minutes": null,
+          "where": "none",
+          "source_is_npc": false,
+          "fact": "You notice nothing that moves the window. The room is loud. This card does not clear or accuse Sable Orth or anyone else."
+        },
+        {
+          "id": "color-g5-2",
+          "round": 2,
+          "kind": "color",
+          "dimension": "color",
+          "rules_out": [],
+          "points_at": null,
+          "holder": "g5",
+          "when_minutes": null,
+          "where": "none",
+          "source_is_npc": false,
+          "fact": "You notice nothing that moves the window. The room is loud. This card does not clear or accuse Nedda Shore or anyone else."
+        },
+        {
+          "id": "color-g5-3",
+          "round": 3,
+          "kind": "color",
+          "dimension": "color",
+          "rules_out": [],
+          "points_at": null,
+          "holder": "g5",
+          "when_minutes": null,
+          "where": "none",
+          "source_is_npc": false,
+          "fact": "You notice nothing that moves the window. The room is loud. This card does not clear or accuse Nedda Shore or anyone else."
+        },
+        {
+          "id": "color-g6-2",
+          "round": 2,
+          "kind": "color",
+          "dimension": "color",
+          "rules_out": [],
+          "points_at": null,
+          "holder": "g6",
+          "when_minutes": null,
+          "where": "none",
+          "source_is_npc": false,
+          "fact": "You notice nothing that moves the window. The room is loud. This card does not clear or accuse Chef Brine or anyone else."
+        }
+      ],
+      "timeline": [
+        {
+          "clock_minutes": 1240,
+          "where": "before",
+          "actor_id": null,
+          "fact": "A delivery reached the chart room at 8:40 p.m.."
+        },
+        {
+          "clock_minutes": 1266,
+          "where": "paper",
+          "actor_id": "g3",
+          "fact": "The means tag left with Captain Ness at 9:06 p.m.."
+        },
+        {
+          "clock_minutes": 1271,
+          "where": "scene",
+          "actor_id": "g3",
+          "fact": "Captain Ness entered the chart room at 9:11 p.m.."
+        },
+        {
+          "clock_minutes": 1279,
+          "where": "scene",
+          "actor_id": "g3",
+          "fact": "Captain Ness left the chart room at 9:19 p.m.."
+        },
+        {
+          "clock_minutes": 1280,
+          "where": "scene",
+          "actor_id": "victim",
+          "fact": "Marlowe Voss was found at 9:20 p.m. and would not wake up."
+        },
+        {
+          "clock_minutes": 1272,
+          "where": "alibi",
+          "actor_id": "g1",
+          "fact": "Dock Reed is in the dock-clock book at 9:12 p.m.."
+        },
+        {
+          "clock_minutes": 1272,
+          "where": "alibi",
+          "actor_id": "g2",
+          "fact": "Harper Glass is in the dock-clock book at 9:12 p.m.."
+        },
+        {
+          "clock_minutes": 1272,
+          "where": "alibi",
+          "actor_id": "g4",
+          "fact": "Sable Orth is in the dock-clock book at 9:12 p.m.."
+        },
+        {
+          "clock_minutes": 1272,
+          "where": "alibi",
+          "actor_id": "g5",
+          "fact": "Nedda Shore is in the dock-clock book at 9:12 p.m.."
+        },
+        {
+          "clock_minutes": 1272,
+          "where": "alibi",
+          "actor_id": "g6",
+          "fact": "Chef Brine is in the dock-clock book at 9:12 p.m.."
+        }
+      ]
+    },
+    "opening": "The lanterns on Gull Pier were lit, the toasts were already a little too knowing, and Marlowe Voss, fictional and nobody's real date, was supposed to sign the pier over at nine. At 9:17 the lamps died. At 9:20 Marlowe was in the chart room, glass cracked, and would not wake up. There was already a wink, a bet, or a grudge at the table. Your friends did not do this. The characters you are playing might have.\n\nThe host asked for this mood, played as fiction: a petty rich dinner where the toasts get a little too knowing.\n\nCheeky innuendo about the characters. Nothing here is explicit, and nothing here is true about the players.\n\nThis is fiction for party fun; no guest has actually done anything; any resemblance is for laughs. AI-assisted.",
+    "sheets": [
+      {
+        "character_id": "g1",
+        "role_name": "Dock Reed",
+        "played_by": "Alex",
+        "hook": "Collects the slip rent and the grudges.",
+        "costume": "knit cap and a rent ledger",
+        "want": "Stop anyone from opening the ledger.",
+        "secret": "You have been skimming the slip rent, and Marlowe finally noticed. This is the character's secret, not something Alex did.",
+        "knows": "You were signed into the dock-clock at 9:12 p.m. by the night harbormaster, who is not a guest. You know your own secret. You do not know who did it.",
+        "delivery": "Act helpful and a little vain.",
+        "trait_line": "Inside joke, played as fiction and not a real event: the character Dock Reed is teased with this line the host supplied: \"always steals the aux cord\". Alex has not done this.",
+        "is_culprit": false,
+        "is_victim": false
+      },
+      {
+        "character_id": "g2",
+        "role_name": "Harper Glass",
+        "played_by": "Blair",
+        "hook": "Photographs everyone, whether they like it.",
+        "costume": "opera gloves and a tiny camera",
+        "want": "Bury one picture Marlowe threatened to buy.",
+        "secret": "You sell candid photos. The real guests did not pose for anything. This is the character's secret, not something Blair did.",
+        "knows": "You were signed into the dock-clock at 9:12 p.m. by the night harbormaster, who is not a guest. You know your own secret. You do not know who did it.",
+        "delivery": "Take offense, then offer a toast.",
+        "trait_line": "Inside joke, played as fiction and not a real event: the character Harper Glass is teased with this line the host supplied: \"brings a flask to brunch\". Blair has not done this.",
+        "is_culprit": false,
+        "is_victim": false
+      },
+      {
+        "character_id": "g3",
+        "role_name": "Captain Ness",
+        "played_by": "Casey",
+        "hook": "Won the regatta with a borrowed compass.",
+        "costume": "navy coat and a brass anchor pin",
+        "want": "Get the compass story buried before the toast.",
+        "secret": "You did it, in the game. The person playing you (Casey) did not. Means: the chart-room nightcap, switched for the prop bottle from the crew's rude skit. Motive: Captain Ness is the only name Marlowe crossed off the pier transfer, and Captain Ness was about to be laughed out of the toast. Do not confess until the host reads the reveal. If someone accuses you early, ask for the next round.",
+        "knows": "You were in the chart room from 9:10 p.m. onward and you are not in the dock-clock book. You know the means. No one else did it.",
+        "delivery": "Blame the noise, not a person, until the next round.",
+        "trait_line": "Inside joke, played as fiction and not a real event: the character Captain Ness is teased with this line the host supplied: \"cannot whisper\". Casey has not done this.",
+        "is_culprit": true,
+        "is_victim": false
+      },
+      {
+        "character_id": "g4",
+        "role_name": "Sable Orth",
+        "played_by": "Drew",
+        "hook": "Predicts the weather and other people's evenings.",
+        "costume": "a tide chart and a cape",
+        "want": "Hide the bet slips.",
+        "secret": "You run a side bet on who leaves together. This is the character's secret, not something Drew did.",
+        "knows": "You were signed into the dock-clock at 9:12 p.m. by the night harbormaster, who is not a guest. You know your own secret. You do not know who did it.",
+        "delivery": "Deny it with a grin.",
+        "trait_line": "Inside joke, played as fiction and not a real event: the character Sable Orth is teased with this line the host supplied: \"flirts with the punch\". Drew has not done this.",
+        "is_culprit": false,
+        "is_victim": false
+      },
+      {
+        "character_id": "g5",
+        "role_name": "Nedda Shore",
+        "played_by": "Eden",
+        "hook": "Runs the lantern crew.",
+        "costume": "sequins and a whistle",
+        "want": "Stop anyone from opening a lamp base.",
+        "secret": "You sold the copper out of the lanterns. This is the character's secret, not something Eden did.",
+        "knows": "You were signed into the dock-clock at 9:12 p.m. by the night harbormaster, who is not a guest. You know your own secret. You do not know who did it.",
+        "delivery": "Flirt with the accusation, then ask a sharper question.",
+        "trait_line": "Inside joke, played as fiction and not a real event: the character Nedda Shore is teased with this line the host supplied: \"collects hotel soaps\". Eden has not done this.",
+        "is_culprit": false,
+        "is_victim": false
+      },
+      {
+        "character_id": "g6",
+        "role_name": "Chef Brine",
+        "played_by": "Frankie",
+        "hook": "Cooked the pairing for the toast.",
+        "costume": "apron over velvet",
+        "want": "Keep the menu from being laughed at.",
+        "secret": "You were paid to serve a cheeky toast and a worse menu. This is the character's secret, not something Frankie did.",
+        "knows": "You were signed into the dock-clock at 9:12 p.m. by the night harbormaster, who is not a guest. You know your own secret. You do not know who did it.",
+        "delivery": "Act helpful and a little vain.",
+        "trait_line": "Inside joke, played as fiction and not a real event: the character Chef Brine is teased with this line the host supplied: \"narrates everyone's business\". Frankie has not done this.",
+        "is_culprit": false,
+        "is_victim": false
+      }
+    ],
+    "packets": [
+      {
+        "character_id": "g1",
+        "played_by": "Alex",
+        "role_name": "Dock Reed",
+        "rounds": [
+          [
+            1,
+            [
+              "Read this when round 1 starts. A glove marked for Chef Brine was in the chart room. It was left at 8:40 p.m., before the window, during a delivery the the night harbormaster noted. It does not put Chef Brine in the chart room during the window. This card is fiction for the game."
+            ]
+          ],
+          [
+            2,
+            [
+              "Read this when round 2 starts. You notice nothing that moves the window. The room is loud. This card does not clear or accuse Dock Reed or anyone else. This card is fiction for the game."
+            ]
+          ],
+          [
+            3,
+            [
+              "Read this when round 3 starts. Chef Brine is in the dock-clock book at 9:12 p.m.. the night harbormaster, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Chef Brine. This card is fiction for the game."
+            ]
+          ]
+        ]
+      },
+      {
+        "character_id": "g2",
+        "played_by": "Blair",
+        "role_name": "Harper Glass",
+        "rounds": [
+          [
+            1,
+            [
+              "Read this when round 1 starts. Dock Reed is in the dock-clock book at 9:12 p.m.. the night harbormaster, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Dock Reed. This card is fiction for the game."
+            ]
+          ],
+          [
+            2,
+            [
+              "Read this when round 2 starts. The means was the chart-room nightcap, switched for the prop bottle from the crew's rude skit. The tag is signed out to Captain Ness. the night harbormaster, who is not a guest, logged it from 9:06 p.m. to 9:19 p.m.. No other guest is on that tag. This card is fiction for the game."
+            ]
+          ],
+          [
+            3,
+            [
+              "Read this when round 3 starts. You notice nothing that moves the window. The room is loud. This card does not clear or accuse Harper Glass or anyone else. This card is fiction for the game."
+            ]
+          ]
+        ]
+      },
+      {
+        "character_id": "g3",
+        "played_by": "Casey",
+        "role_name": "Captain Ness",
+        "rounds": [
+          [
+            1,
+            [
+              "Read this when round 1 starts. You notice nothing that moves the window. The room is loud. This card does not clear or accuse Captain Ness or anyone else. This card is fiction for the game."
+            ]
+          ],
+          [
+            2,
+            [
+              "Read this when round 2 starts. Harper Glass is in the dock-clock book at 9:12 p.m.. the night harbormaster, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Harper Glass. This card is fiction for the game."
+            ]
+          ],
+          [
+            3,
+            [
+              "Read this when round 3 starts. You notice nothing that moves the window. The room is loud. This card does not clear or accuse Captain Ness or anyone else. This card is fiction for the game."
+            ]
+          ]
+        ]
+      },
+      {
+        "character_id": "g4",
+        "played_by": "Drew",
+        "role_name": "Sable Orth",
+        "rounds": [
+          [
+            1,
+            [
+              "Read this when round 1 starts. You notice nothing that moves the window. The room is loud. This card does not clear or accuse Sable Orth or anyone else. This card is fiction for the game."
+            ]
+          ],
+          [
+            2,
+            [
+              "Read this when round 2 starts. You notice nothing that moves the window. The room is loud. This card does not clear or accuse Sable Orth or anyone else. This card is fiction for the game."
+            ]
+          ],
+          [
+            3,
+            [
+              "Read this when round 3 starts. Captain Ness is the only name Marlowe crossed off the pier transfer, and Captain Ness was about to be laughed out of the toast. The draft is a document in the chart room, not a guest's word. It names Captain Ness and nobody else at the table. This card is fiction for the game.",
+              "Read this when round 3 starts. The automatic camera at the chart room, which is not a guest, shows Captain Ness entering at 9:11 p.m. and leaving at 9:19 p.m.. No other suspect is in that doorway between 9:10 p.m. and 9:25 p.m.. This card is fiction for the game."
+            ]
+          ]
+        ]
+      },
+      {
+        "character_id": "g5",
+        "played_by": "Eden",
+        "role_name": "Nedda Shore",
+        "rounds": [
+          [
+            1,
+            [
+              "Read this when round 1 starts. Sable Orth is in the dock-clock book at 9:12 p.m.. the night harbormaster, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Sable Orth. This card is fiction for the game."
+            ]
+          ],
+          [
+            2,
+            [
+              "Read this when round 2 starts. You notice nothing that moves the window. The room is loud. This card does not clear or accuse Nedda Shore or anyone else. This card is fiction for the game."
+            ]
+          ],
+          [
+            3,
+            [
+              "Read this when round 3 starts. You notice nothing that moves the window. The room is loud. This card does not clear or accuse Nedda Shore or anyone else. This card is fiction for the game."
+            ]
+          ]
+        ]
+      },
+      {
+        "character_id": "g6",
+        "played_by": "Frankie",
+        "role_name": "Chef Brine",
+        "rounds": [
+          [
+            1,
+            [
+              "Read this when round 1 starts. A glove marked for Nedda Shore was in the chart room. It was left at 8:40 p.m., before the window, during a delivery the the night harbormaster noted. It does not put Nedda Shore in the chart room during the window. This card is fiction for the game."
+            ]
+          ],
+          [
+            2,
+            [
+              "Read this when round 2 starts. You notice nothing that moves the window. The room is loud. This card does not clear or accuse Chef Brine or anyone else. This card is fiction for the game."
+            ]
+          ],
+          [
+            3,
+            [
+              "Read this when round 3 starts. Nedda Shore is in the dock-clock book at 9:12 p.m.. the night harbormaster, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Nedda Shore. This card is fiction for the game."
+            ]
+          ]
+        ]
+      }
+    ],
+    "host_sections": [
+      [
+        "Before you start",
+        "Cheeky innuendo about fictional characters only. The players have not done any of this. This is fiction for party fun; no guest has actually done anything; any resemblance is for laughs. AI-assisted. Print the character booklets single-sided and hand each player only their own page. Keep this host guide and the last page for yourself. The trouble in the story happens between 9:10 p.m. to 9:25 p.m.. Do not read the solution aloud until after the vote."
+      ],
+      [
+        "Timing",
+        "Give the room about 10 minutes for costumes, the rules, and the opening. Run three rounds of about 15 minutes. In each round, every investigator reads only that round of their packet. Then let them argue. After round three, take a vote, and only then read the reveal."
+      ],
+      [
+        "How to run the rounds",
+        "If someone solves it early, let them argue and still play the remaining rounds. The last round is what removes the framed characters. Players may edit nothing on the night except their own performance. Ages are not printed on the booklets."
+      ],
+      [
+        "If the kit is unusable",
+        "If a kit is broken or unusable, regenerate it free from the app. If the new kit is still unusable, email retirementaudit@gmail.com and we will refund the $1.99. The checked answer has 8 steps and is on the last page."
+      ]
+    ],
+    "reveal_script": "Read this only after the vote.\n\nThe character who did it is Captain Ness, played by Casey. Casey has not done this. It is a part in a game.\n\nMotive: Captain Ness is the only name Marlowe crossed off the pier transfer, and Captain Ness was about to be laughed out of the toast.\n\nMeans: the chart-room nightcap, switched for the prop bottle from the crew's rude skit.\n\nOpportunity: Captain Ness was in the chart room from 9:11 p.m. to 9:19 p.m., while every other suspect was signed into the dock-clock..\n\nCleared: Dock Reed (played by Alex). Dock Reed is in the dock-clock book at 9:12 p.m.. the night harbormaster, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Dock Reed.\n\nCleared: Harper Glass (played by Blair). Harper Glass is in the dock-clock book at 9:12 p.m.. the night harbormaster, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Harper Glass.\n\nCleared: Sable Orth (played by Drew). Sable Orth is in the dock-clock book at 9:12 p.m.. the night harbormaster, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Sable Orth.\n\nCleared: Nedda Shore (played by Eden). Nedda Shore is in the dock-clock book at 9:12 p.m.. the night harbormaster, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Nedda Shore.\n\nCleared: Chef Brine (played by Frankie). Chef Brine is in the dock-clock book at 9:12 p.m.. the night harbormaster, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Chef Brine.\n\nRed herring set aside: A glove marked for Nedda Shore was in the chart room. It was left at 8:40 p.m., before the window, during a delivery the the night harbormaster noted. It does not put Nedda Shore in the chart room during the window. Nedda Shore is still cleared by an independent alibi.\n\nRed herring set aside: A glove marked for Chef Brine was in the chart room. It was left at 8:40 p.m., before the window, during a delivery the the night harbormaster noted. It does not put Chef Brine in the chart room during the window. Chef Brine is still cleared by an independent alibi.\n\nLeft standing: Captain Ness (played by Casey). The means was the chart-room nightcap, switched for the prop bottle from the crew's rude skit. The tag is signed out to Captain Ness. the night harbormaster, who is not a guest, logged it from 9:06 p.m. to 9:19 p.m.. No other guest is on that tag. The automatic camera at the chart room, which is not a guest, shows Captain Ness entering at 9:11 p.m. and leaving at 9:19 p.m.. No other suspect is in that doorway between 9:10 p.m. and 9:25 p.m.. Captain Ness is the only name Marlowe crossed off the pier transfer, and Captain Ness was about to be laughed out of the toast. The draft is a document in the chart room, not a guest's word. It names Captain Ness and nobody else at the table.\n\nThis is fiction for party fun; no guest has actually done anything; any resemblance is for laughs.\n\nAI-assisted.",
+    "solution_steps": [
+      "Cleared: Dock Reed (played by Alex). Dock Reed is in the dock-clock book at 9:12 p.m.. the night harbormaster, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Dock Reed.",
+      "Cleared: Harper Glass (played by Blair). Harper Glass is in the dock-clock book at 9:12 p.m.. the night harbormaster, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Harper Glass.",
+      "Cleared: Sable Orth (played by Drew). Sable Orth is in the dock-clock book at 9:12 p.m.. the night harbormaster, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Sable Orth.",
+      "Cleared: Nedda Shore (played by Eden). Nedda Shore is in the dock-clock book at 9:12 p.m.. the night harbormaster, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Nedda Shore.",
+      "Cleared: Chef Brine (played by Frankie). Chef Brine is in the dock-clock book at 9:12 p.m.. the night harbormaster, who is not a guest, signed the book. That is inside the window, from 9:10 p.m. to 9:25 p.m.. It clears Chef Brine.",
+      "Red herring set aside: A glove marked for Nedda Shore was in the chart room. It was left at 8:40 p.m., before the window, during a delivery the the night harbormaster noted. It does not put Nedda Shore in the chart room during the window. Nedda Shore is still cleared by an independent alibi.",
+      "Red herring set aside: A glove marked for Chef Brine was in the chart room. It was left at 8:40 p.m., before the window, during a delivery the the night harbormaster noted. It does not put Chef Brine in the chart room during the window. Chef Brine is still cleared by an independent alibi.",
+      "Left standing: Captain Ness (played by Casey). The means was the chart-room nightcap, switched for the prop bottle from the crew's rude skit. The tag is signed out to Captain Ness. the night harbormaster, who is not a guest, logged it from 9:06 p.m. to 9:19 p.m.. No other guest is on that tag. The automatic camera at the chart room, which is not a guest, shows Captain Ness entering at 9:11 p.m. and leaving at 9:19 p.m.. No other suspect is in that doorway between 9:10 p.m. and 9:25 p.m.. Captain Ness is the only name Marlowe crossed off the pier transfer, and Captain Ness was about to be laughed out of the toast. The draft is a document in the chart room, not a guest's word. It names Captain Ness and nobody else at the table."
+    ],
+    "disclaimer": "This is fiction for party fun; no guest has actually done anything; any resemblance is for laughs.",
+    "ai_label": "AI-assisted.",
+    "prose_source": "template",
+    "seed": 11
+  }
+}

@@ -19,4 +19,4 @@ Point the Stripe endpoint at `checkout.session.completed` only. The sample ignor
 
 The sample updates `user_profiles` by `user_id` (`client_reference_id`, then `metadata.user_id`). It sets `is_paid_user`, `paid_via = one_time`, and `stripe_checkout_session_id`. Run `supabase/migrations/20261126_one_time_unlock.sql` first.
 
-If `metadata.product` is `loan_plan_audit`, the sample does **not** change `user_profiles`. It upserts `public.unlocks` for that user and product instead. Run `supabase/migrations/20261127_loan_plan_audit.sql` before relying on that branch. A Loan Plan Audit payment must not mark a Retirement Audit profile as paid.
+If `metadata.product` is `loan_plan_audit` or `whodunit_night`, the sample does **not** change `user_profiles`. It upserts `public.unlocks` for that user and product instead. Run the matching migration before relying on that branch. A Loan Plan Audit or Whodunit Night payment must not mark a Retirement Audit profile as paid. Leave this function undeployed unless you want that backup. Whodunit Night is not published.

@@ -1,0 +1,6 @@
+streamlit
+fpdf2
+supabase
+stripe
+pytest
+openai
