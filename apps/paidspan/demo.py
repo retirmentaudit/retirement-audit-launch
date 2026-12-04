@@ -1,6 +1,6 @@
 """Local-only stubs so the app can run without Stripe or Supabase.
 
-Turn it on with NOTARY_PAY_SCORE_LOCAL_DEMO=1. It refuses to run when the
+Turn it on with PAIDSPAN_LOCAL_DEMO=1. It refuses to run when the
 Stripe secret is a live key. Do not set the variable on Streamlit Cloud.
 """
 
@@ -27,7 +27,7 @@ _PLACEHOLDERS = {
 
 
 def demo_requested() -> bool:
-    return os.environ.get("NOTARY_PAY_SCORE_LOCAL_DEMO") == "1"
+    return os.environ.get("PAIDSPAN_LOCAL_DEMO") == "1"
 
 
 def read_secret(secrets, name: str):
@@ -140,9 +140,9 @@ def seed_store(today: date | None = None) -> dict:
         _profile(NOTARY_F, True),
     ]
     return {
-        "notary_pay_jobs": jobs,
-        "notary_pay_profiles": profiles,
-        "notary_pay_responses": [],
+        "paidspan_jobs": jobs,
+        "paidspan_profiles": profiles,
+        "paidspan_responses": [],
     }
 
 

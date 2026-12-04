@@ -14,8 +14,8 @@ import pytest
 
 from engine import score_company
 
-MIGRATION = Path(__file__).resolve().parents[3] / "supabase" / "migrations" / "20261203_notary_pay_score.sql"
-DB = "notary_pay_score_test"
+MIGRATION = Path(__file__).resolve().parents[3] / "supabase" / "migrations" / "20261204_paidspan.sql"
+DB = "paidspan_score_test"
 USER_A = "11111111-1111-1111-1111-111111111111"
 USER_B = "22222222-2222-2222-2222-222222222222"
 USER_C = "33333333-3333-3333-3333-333333333333"
@@ -32,9 +32,9 @@ end $$;
 grant anon to notary_tester;
 grant authenticated to notary_tester;
 select pg_terminate_backend(pid) from pg_stat_activity
-  where datname = 'notary_pay_score_test' and pid <> pg_backend_pid();
-drop database if exists notary_pay_score_test;
-create database notary_pay_score_test;
+  where datname = 'paidspan_score_test' and pid <> pg_backend_pid();
+drop database if exists paidspan_score_test;
+create database paidspan_score_test;
 """
 
 STUB = r"""
@@ -43,7 +43,8 @@ create table if not exists auth.users (
   id uuid primary key,
   email text,
   email_confirmed_at timestamptz,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  raw_user_meta_data jsonb
 );
 create or replace function auth.uid()
 returns uuid language sql stable as $$
@@ -81,7 +82,7 @@ def database():
     )
     assert applied.returncode == 0, applied.stderr
     yield
-    _psql("drop database if exists notary_pay_score_test;")
+    _psql("drop database if exists paidspan_score_test;")
 
 
 def _query(sql: str) -> str:
@@ -151,17 +152,17 @@ def test_sql_score_matches_python_and_hides_a_small_sample(database):
     _query(
         f"""
         insert into auth.users (id, email, email_confirmed_at, created_at) values {user_list};
-        insert into public.notary_pay_profiles (user_id, pool_opt_in) values {profile_list};
-        insert into public.notary_pay_jobs
+        insert into public.paidspan_profiles (user_id, pool_opt_in) values {profile_list};
+        insert into public.paidspan_jobs
           (user_id, company_name, company_key, job_date, fee_cents, paid_on, attested)
         values {", ".join(value_rows)};
         """
     )
-    keys = _query("select string_agg(distinct company_key, ',' order by company_key) from public.notary_pay_jobs;")
+    keys = _query("select string_agg(distinct company_key, ',' order by company_key) from public.paidspan_jobs;")
     assert keys == "acme signing,birch lane signings,other co"
     _query(
         """
-        insert into public.notary_pay_jobs
+        insert into public.paidspan_jobs
           (user_id, company_name, company_key, job_date, fee_cents, paid_on, attested)
         values
           ('%s', 'Acme Signing, LLC', 'wrong', current_date - 3, 7000, current_date - 1, true);
@@ -169,7 +170,7 @@ def test_sql_score_matches_python_and_hides_a_small_sample(database):
         % USER_A
     )
     separated = _query(
-        "select company_key from public.notary_pay_jobs where fee_cents = 7000;"
+        "select company_key from public.paidspan_jobs where fee_cents = 7000;"
     )
     assert separated == "acme signing llc"
 
@@ -194,7 +195,7 @@ def test_sql_score_matches_python_and_hides_a_small_sample(database):
                coalesce(unpaid_past_90_pct::text, '') || '|' ||
                coalesce(sample_bucket, '') || '|' || coalesce(paid_sample_bucket, '') || '|' ||
                coalesce(display_name, '')
-        from public.company_pay_score('acme signing');
+        from public.paidspan_score('acme signing');
         """
     )
     assert row == "|".join(
@@ -216,25 +217,25 @@ def test_sql_score_matches_python_and_hides_a_small_sample(database):
                coalesce(avg_days_to_pay::text, 'null') || '|' ||
                coalesce(sample_bucket, 'null') || '|' ||
                coalesce(display_name, 'null')
-        from public.company_pay_score('birch lane signings');
+        from public.paidspan_score('birch lane signings');
         """
     )
     assert hidden == "false|null|null|null"
-    catalog = _as_notary("select company_key from public.notary_pay_company_scores order by 1;")
+    catalog = _as_notary("select company_key from public.paidspan_company_scores order by 1;")
     assert "acme signing" in catalog
 
 
 def test_opt_out_removes_the_notary_inside_postgres(database):
     _query(
         f"""
-        update public.notary_pay_profiles set pool_opt_in = false
+        update public.paidspan_profiles set pool_opt_in = false
         where user_id = '{USER_C}';
         """
     )
     hidden = _as_notary(
         """
         select enough_data::text || '|' || coalesce(avg_days_to_pay::text, 'null')
-        from public.company_pay_score('acme signing');
+        from public.paidspan_score('acme signing');
         """
     )
     assert hidden == "false|null"
@@ -246,7 +247,7 @@ def test_a_notary_sees_only_their_rows_and_cannot_forge_one(database):
         set session authorization notary_tester;
         set role authenticated;
         select set_config('request.jwt.claim.sub', '{USER_A}', false);
-        select count(*)::text from public.notary_pay_jobs;
+        select count(*)::text from public.paidspan_jobs;
         """
     )
     # set_config prints the uuid, then the count. Keep the last line.
@@ -256,7 +257,7 @@ def test_a_notary_sees_only_their_rows_and_cannot_forge_one(database):
         set session authorization notary_tester;
         set role authenticated;
         select set_config('request.jwt.claim.sub', '{USER_A}', false);
-        insert into public.notary_pay_jobs
+        insert into public.paidspan_jobs
           (user_id, company_name, company_key, job_date, fee_cents, paid_on, attested)
         values ('{USER_B}', 'Harbor Desk, Inc.', 'nope', current_date - 4, 5000, null, true);
         """
@@ -265,7 +266,7 @@ def test_a_notary_sees_only_their_rows_and_cannot_forge_one(database):
     harbor = _as_notary(
         """
         select user_id::text || '|' || company_key
-        from public.notary_pay_jobs
+        from public.paidspan_jobs
         where fee_cents = 5000;
         """
     )
@@ -276,7 +277,7 @@ def test_a_notary_sees_only_their_rows_and_cannot_forge_one(database):
         set role authenticated;
         select set_config('request.jwt.claim.sub', '{USER_A}', false);
         with changed as (
-          update public.notary_pay_jobs set fee_cents = 1
+          update public.paidspan_jobs set fee_cents = 1
           where user_id = '{USER_B}'
           returning 1
         )
@@ -288,33 +289,33 @@ def test_a_notary_sees_only_their_rows_and_cannot_forge_one(database):
 
 def test_anon_cannot_read_figures_jobs_or_responses(database):
     for statement in (
-        "select * from public.company_pay_score('acme signing');",
-        "select * from public.company_pay_score_catalog();",
-        "select * from public.notary_pay_company_scores;",
-        "select count(*) from public.notary_pay_jobs;",
+        "select * from public.paidspan_score('acme signing');",
+        "select * from public.paidspan_score_catalog();",
+        "select * from public.paidspan_company_scores;",
+        "select count(*) from public.paidspan_jobs;",
     ):
         denied = _psql(f"set role anon; {statement}", DB)
         assert denied.returncode != 0, statement
         assert "permission denied" in denied.stderr
-    denied_responses = _psql("set role anon; select count(*) from public.notary_pay_responses;", DB)
+    denied_responses = _psql("set role anon; select count(*) from public.paidspan_responses;", DB)
     assert denied_responses.returncode != 0
     assert "permission denied" in denied_responses.stderr
     denied_auth = _psql(
-        "set session authorization notary_tester; set role authenticated; select count(*) from public.notary_pay_responses;",
+        "set session authorization notary_tester; set role authenticated; select count(*) from public.paidspan_responses;",
         DB,
     )
     assert denied_auth.returncode != 0
     saved = _query(
         """
         set role anon;
-        select public.submit_company_response(
+        select public.submit_paidspan_response(
           'Acme Signing, LLC', 'ops@example.com', 'Please look at the August jobs.'
         );
         """
     )
     assert len(saved.splitlines()[-1]) >= 32
     stored = _query(
-        "select status || '|' || company_key from public.notary_pay_responses;"
+        "select status || '|' || company_key from public.paidspan_responses;"
     )
     assert stored == "pending_review|acme signing llc"
     refused = _psql(
@@ -322,7 +323,7 @@ def test_anon_cannot_read_figures_jobs_or_responses(database):
         set session authorization notary_tester;
         set role authenticated;
         select set_config('request.jwt.claim.sub', '%s', false);
-        insert into public.notary_pay_jobs
+        insert into public.paidspan_jobs
           (company_name, company_key, job_date, fee_cents, attested)
         values ('Nope LLC', 'nope', current_date, 100, false);
         """
@@ -336,7 +337,7 @@ def test_anon_cannot_read_figures_jobs_or_responses(database):
 def test_plain_names_duplicates_and_twelve_month_deletion(database):
     blocked = _psql(
         f"""
-        insert into public.notary_pay_jobs
+        insert into public.paidspan_jobs
           (user_id, company_name, company_key, job_date, fee_cents, paid_on, attested)
         values ('{USER_A}', 'Acme Scam LLC', 'x', current_date - 1, 100, null, true);
         """,
@@ -346,7 +347,7 @@ def test_plain_names_duplicates_and_twelve_month_deletion(database):
     assert "plain company name" in blocked.stderr
     first = _psql(
         f"""
-        insert into public.notary_pay_jobs
+        insert into public.paidspan_jobs
           (user_id, company_name, company_key, job_date, fee_cents, paid_on, attested)
         values ('{USER_E}', 'Plain Name Co', 'x', current_date - 2, 2222, null, true);
         """,
@@ -355,7 +356,7 @@ def test_plain_names_duplicates_and_twelve_month_deletion(database):
     assert first.returncode == 0, first.stderr
     duplicate = _psql(
         f"""
-        insert into public.notary_pay_jobs
+        insert into public.paidspan_jobs
           (user_id, company_name, company_key, job_date, fee_cents, paid_on, attested)
         values ('{USER_E}', 'Plain Name Co', 'nope', current_date - 2, 2222, null, true);
         """,
@@ -365,7 +366,7 @@ def test_plain_names_duplicates_and_twelve_month_deletion(database):
     assert "duplicate" in duplicate.stderr.lower() or "unique" in duplicate.stderr.lower()
     _query(
         """
-        insert into public.notary_pay_responses
+        insert into public.paidspan_responses
           (company_name, company_key, contact_email, message, status, dispute_open, closed_at)
         values
           ('Acme', 'acme', 'old@example.com', 'old request text here', 'closed', false, now() - interval '25 months'),
@@ -373,26 +374,110 @@ def test_plain_names_duplicates_and_twelve_month_deletion(database):
           ('Acme', 'acme', 'new@example.com', 'recent closed request', 'closed', false, now() - interval '1 month');
         """
     )
-    removed = _query("select public.delete_expired_notary_pay_responses();")
+    removed = _query("select public.delete_expired_paidspan_responses();")
     assert removed.splitlines()[-1] == "1"
     kept = _query(
         """
         select string_agg(contact_email, ',' order by contact_email)
-        from public.notary_pay_responses
+        from public.paidspan_responses
         where contact_email in ('old@example.com', 'keep@example.com', 'new@example.com');
         """
     )
     assert kept == "keep@example.com,new@example.com"
-    disposable = _psql("select public.reserve_notary_signup('person@mailinator.com');", DB)
+    denied_reserve = _psql("select public.reserve_signing_signup('person@example.com');", DB)
+    assert denied_reserve.returncode != 0
+    disposable = _psql(
+        """
+        insert into auth.users (id, email, email_confirmed_at, created_at)
+        values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'person@mailinator.com', now(), now() - interval '30 days');
+        """,
+        DB,
+    )
     assert disposable.returncode != 0
     assert "regular email" in disposable.stderr
-    _query(
+    first_gmail = _psql(
         """
-        insert into public.notary_pay_signups (email, created_at)
-        select 'flood' || g || '@example.com', now()
-        from generate_series(1, 50) as g;
-        """
+        insert into auth.users (id, email, created_at)
+        values ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'a.b+tag@gmail.com', now() - interval '30 days');
+        """,
+        DB,
     )
-    capped = _psql("select public.reserve_notary_signup('one-more@example.com');", DB)
+    assert first_gmail.returncode == 0, first_gmail.stderr
+    gmail = _psql(
+        """
+        insert into auth.users (id, email, created_at)
+        values ('dddddddd-dddd-dddd-dddd-dddddddddddd', 'ab@gmail.com', now() - interval '30 days');
+        """,
+        DB,
+    )
+    assert gmail.returncode != 0
+    assert "already has an account" in gmail.stderr
+    existing = int(_query("select count(*) from auth.users where created_at >= now() - interval '1 day';") or "0")
+    need = max(0, 50 - existing)
+    if need:
+        _query(
+            f"""
+            insert into auth.users (id, email, email_confirmed_at, created_at)
+            select extensions.gen_random_uuid(), 'flood' || g || '@example.com', now(), now()
+            from generate_series(1, {need}) as g;
+            """
+        )
+    capped = _psql(
+        """
+        insert into auth.users (id, email, email_confirmed_at, created_at)
+        values ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'one-more@example.com', now(), now());
+        """,
+        DB,
+    )
     assert capped.returncode != 0
     assert "daily signup limit" in capped.stderr
+    stale = _query(
+        """
+        insert into public.paidspan_signups (email, normalized_email, consumed_at, created_at)
+        values ('stale@example.com', 'stale@example.com', null, now() - interval '2 hours');
+        select public.delete_expired_paidspan_responses();
+        select count(*) from public.paidspan_signups where normalized_email = 'stale@example.com';
+        """
+    )
+    assert stale.splitlines()[-1] == "0"
+
+
+def test_unconfirmed_caller_cannot_score_or_insert_a_job(database):
+    user = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"
+    _query(
+        """
+        update auth.users
+        set created_at = now() - interval '2 days'
+        where created_at >= now() - interval '1 day';
+        """
+    )
+    _query(
+        f"""
+        insert into auth.users (id, email, email_confirmed_at, created_at)
+        values ('{user}', 'pending@example.com', null, now() - interval '30 days');
+        """
+    )
+    score = _psql(
+        f"""
+        set session authorization notary_tester;
+        set role authenticated;
+        select set_config('request.jwt.claim.sub', '{user}', false);
+        select public.paidspan_score('acme signing');
+        """,
+        DB,
+    )
+    assert score.returncode != 0
+    assert "confirm your email" in score.stderr
+    job = _psql(
+        f"""
+        set session authorization notary_tester;
+        set role authenticated;
+        select set_config('request.jwt.claim.sub', '{user}', false);
+        insert into public.paidspan_jobs
+          (user_id, company_name, company_key, job_date, fee_cents, paid_on, attested)
+        values ('{user}', 'Plain Name Co', 'plain', current_date - 1, 1000, null, true);
+        """,
+        DB,
+    )
+    assert job.returncode != 0
+    assert "confirm your email" in job.stderr

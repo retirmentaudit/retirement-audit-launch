@@ -30,7 +30,7 @@ BIRCH = "birch lane signings"
 
 def _seed():
     store = seed_store(AS_OF)
-    return store["notary_pay_jobs"], store["notary_pay_profiles"]
+    return store["paidspan_jobs"], store["paidspan_profiles"]
 
 
 def test_seeded_northstar_publishes_rounded_figures_only():
@@ -311,6 +311,35 @@ def test_unverified_or_new_accounts_are_left_out_of_the_pool():
     profiles[0]["email_verified"] = True
     profiles[0]["created_at"] = (AS_OF - timedelta(days=3)).isoformat()
     assert score_company(jobs, profiles, "acme", AS_OF).enough_data is False
+
+
+def test_name_suggestions_use_a_full_public_score():
+    from engine import PublicScore
+
+    score = PublicScore("acme signing", "Acme Signing", True, 20, 80, 90, 90, 10, "10-24", "5-9")
+    assert suggest_names("acme", [score], []) == ["Acme Signing"]
+
+
+def test_gmail_addresses_collapse_to_one_inbox():
+    from engine import normalize_account_email
+
+    assert normalize_account_email("A.B+tag@gmail.com") == "ab@gmail.com"
+    assert normalize_account_email("ab@googlemail.com") == "ab@gmail.com"
+    assert normalize_account_email("A.B@example.com") == "a.b@example.com"
+
+
+def test_a_different_fee_on_the_same_day_is_a_warning_not_a_block():
+    from engine import different_fee_same_day
+
+    existing = [_paid("user-1", "acme", 1)]
+    existing[0]["fee_cents"] = 10000
+    day = date.fromisoformat(existing[0]["job_date"])
+    assert different_fee_same_day(
+        existing, user_id="user-1", company_key="acme", job_date=day, fee_cents=15000
+    )
+    assert not duplicate_job(
+        existing, user_id="user-1", company_key="acme", job_date=day, fee_cents=15000
+    )
 
 
 def test_disposable_email_is_blocked_and_the_daily_cap_is_enforced():

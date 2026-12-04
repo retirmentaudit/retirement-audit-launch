@@ -1,8 +1,8 @@
-# Notary Payment Tracker (working name)
+# Paidspan (working name)
 
-Streamlit entrypoint: `apps/notary-pay-score/app.py`. A free log for loan-signing notaries, plus anonymous figures for how long a company takes to pay. The migration in this repo is not applied by this change. Nothing here is deployed.
+Streamlit entrypoint: `apps/paidspan/app.py`. A free log for loan-signing notaries, plus anonymous figures for how long a company takes to pay. The migration in this repo is not applied by this change. Nothing here is deployed.
 
-The visible name is a working title. The folder stays `apps/notary-pay-score`. A registered mark, Reg. 7430138, is why that older title is not used.
+The visible name is a working title. The folder stays `apps/paidspan`. A registered mark, Reg. 7430138, is why that older title is not used.
 
 ## What a notary can do
 
@@ -26,7 +26,7 @@ Only these computed figures, and only together:
 
 No notary name, email, fee, single job, or exact date is returned. A company name that only one notary has typed is not suggested to anyone else. Suggestions are published companies plus the signed-in notary's own names.
 
-Gates, also enforced in `public.company_pay_score`:
+Gates, also enforced in `public.paidspan_score`:
 
 | Gate | Value |
 | --- | --- |
@@ -55,18 +55,22 @@ This version is free. `billing.py` holds the placeholder for a later annual plan
 
 Do not put the Supabase service-role key in Streamlit secrets. The app does not read it.
 
-The migration is not applied automatically. After review, run [`supabase/migrations/20261203_notary_pay_score.sql`](../../supabase/migrations/20261203_notary_pay_score.sql) in the Supabase SQL editor. It does not change the other apps' tables.
+The migration is not applied automatically. After review, run [`supabase/migrations/20261204_paidspan.sql`](../../supabase/migrations/20261204_paidspan.sql) in the Supabase SQL editor. It does not change the other apps' tables.
 
-Direct reads of `notary_pay_jobs` and `notary_pay_profiles` are limited to `auth.uid()`. `notary_pay_responses` has no select grant for `anon` or `authenticated`. Combined figures come from `public.company_pay_score`, `public.company_pay_score_catalog`, and the security-invoker view `public.notary_pay_company_scores`.
+Turn on email confirmation in the Supabase Auth settings before anyone uses this app. With confirmation on, Supabase does not issue a usable session until the person confirms the email. The database also refuses job writes and company figures when `email_confirmed_at` is empty, so a shared project cannot bypass that rule.
+
+Enable the `pg_cron` extension in the Supabase dashboard (Database → Extensions) before running the migration. The migration creates the extension if it is missing and schedules a daily cleanup. If the extension cannot be created, the migration stops with an error instead of skipping the schedule.
+
+Direct reads of `paidspan_jobs` and `paidspan_profiles` are limited to `auth.uid()`. `paidspan_responses` has no select grant for `anon` or `authenticated`. Combined figures come from `public.paidspan_score`, `public.paidspan_score_catalog`, and the security-invoker view `public.paidspan_company_scores`.
 
 ## Tests and local demo
 
 ```bash
 python3 -m pytest tests
-NOTARY_PAY_SCORE_LOCAL_DEMO=1 streamlit run app.py
+PAIDSPAN_LOCAL_DEMO=1 streamlit run app.py
 ```
 
-`NOTARY_PAY_SCORE_LOCAL_DEMO` is the same kind of switch as `DEALER_FEE_AUDIT_LOCAL_DEMO` on Dealer Fee Check. Do not set it on Streamlit Cloud. It is ignored when `STRIPE_SECRET_KEY` is a live key, and the in-memory data is used only when the URL is the local placeholder (no real Supabase project).
+`PAIDSPAN_LOCAL_DEMO` is the same kind of switch as `DEALER_FEE_AUDIT_LOCAL_DEMO` on Dealer Fee Check. Do not set it on Streamlit Cloud. It is ignored when `STRIPE_SECRET_KEY` is a live key, and the in-memory data is used only when the URL is the local placeholder (no real Supabase project).
 
 Sample companies are fictional. The signed-in demo notary is opted out, so their jobs are not in the figures.
 

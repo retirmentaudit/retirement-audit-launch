@@ -1,11 +1,14 @@
-# Privacy Policy — Notary Payment Tracker (working name) (DRAFT — attorney review required)
+# Privacy Policy — Paidspan (working name) (DRAFT — attorney review required)
 Effective date: December 3, 2026 · Last updated: December 3, 2026 · [LEGAL ENTITY NAME, LLC], [BUSINESS ADDRESS], retirementaudit@gmail.com
 
 **What we collect.**
 - **Jobs you enter:** company name, job date, fee, and the date paid if you enter one. Used to show your private log and, only if you opt in, to compute combined company figures.
 - **Pooling choice:** whether you have turned pooling on. It is off until you turn it on. You can turn it off later.
 - **Account:** email and password (handled by our authentication provider, Supabase). We record whether the email is confirmed. One confirmed email can have one account.
-- **Company response form:** company name, contact email, and the message. Used only so a person can review the request. The message is not posted on the lookup.
+- **Terms acceptance:** the time you accepted the Terms and Privacy Policy, the terms version, and your confirmation that you are 18 or older. Stored on your profile and on the signup record.
+- **Signup record:** the email address, a normalized form of that email (Gmail addresses drop dots and +tags), and when the account was created. If you delete your saved data, this row is removed so the same email can be used again.
+- **Rate-limit attempts:** a hash of the IP address and a hash of the email, for signup and for the correction form. We do not store the raw IP address in that table.
+- **Company response form:** company name, contact email, and the message. We may review the request. The message is not posted on the lookup.
 - **Technical data:** basic logs from our hosting providers (for example IP address and browser type) for security and reliability.
 
 **What we don't collect.** We don't ask for your name, address, Social Security number, driver's license, a client's information, or bank account numbers. Please don't enter them. We don't use advertising pixels or sell or share personal information for cross-context behavioral advertising. This version does not collect card numbers. If a paid plan is added later, card details would be handled by Stripe and we would not store the card number.

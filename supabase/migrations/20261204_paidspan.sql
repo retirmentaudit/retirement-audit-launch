@@ -1,8 +1,8 @@
--- Notary Payment Tracker tables, row-level security, and the public aggregate.
+-- Paidspan tables, row-level security, and the public aggregate.
 -- NOT APPLIED. Review, then run in the Supabase SQL editor. Safe to run more than once.
 -- Does not change user_profiles, scenarios, loan_scenarios, dealer_fee_quotes, or unlocks.
 --
--- Thresholds. Keep in sync with apps/notary-pay-score/thresholds.py:
+-- Thresholds. Keep in sync with apps/paidspan/thresholds.py:
 --   MIN_POOLED_JOBS = 10
 --   MIN_DISTINCT_NOTARIES = 5
 --   MAX_LARGEST_NOTARY_SHARE = 0.25  (withhold when v_largest * 4 > v_jobs)
@@ -153,21 +153,22 @@ revoke all on function private.assert_plain_company_name(text) from public, anon
 -- Profiles. Pooling is off until the notary turns it on.
 -- ---------------------------------------------------------------------------
 
-create table if not exists public.notary_pay_profiles (
+create table if not exists public.paidspan_profiles (
   user_id uuid primary key references auth.users (id) on delete cascade,
   pool_opt_in boolean not null default false,
   pool_opt_in_updated_at timestamptz,
   terms_accepted_at timestamptz,
   terms_version text,
   email text,
+  email_verified boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
-comment on table public.notary_pay_profiles is
+comment on table public.paidspan_profiles is
   'One row per notary. pool_opt_in defaults to false. No display name is stored.';
 
-create or replace function private.notary_pay_profiles_before_write()
+create or replace function private.paidspan_profiles_before_write()
 returns trigger
 language plpgsql
 security definer
@@ -185,13 +186,23 @@ begin
     if new.terms_accepted_at is null or new.terms_version is null or char_length(btrim(new.terms_version)) < 4 then
       raise exception 'terms acceptance is required' using errcode = '22023';
     end if;
-    select lower(u.email) into new.email
+    select private.normalize_account_email(u.email) into new.email
     from auth.users as u
     where u.id = auth.uid();
+    new.email_verified := exists (
+      select 1 from auth.users as u
+      where u.id = auth.uid() and u.email_confirmed_at is not null
+    );
     if new.email is not null and private.email_is_disposable(new.email) then
       raise exception 'use a regular email address' using errcode = '22023';
     end if;
     new.created_at := now();
+  end if;
+  if auth.uid() is not null and tg_op = 'UPDATE' then
+    new.email_verified := exists (
+      select 1 from auth.users as u
+      where u.id = auth.uid() and u.email_confirmed_at is not null
+    );
   end if;
   if tg_op = 'UPDATE' and auth.uid() is not null then
     new.terms_accepted_at := coalesce(new.terms_accepted_at, old.terms_accepted_at);
@@ -205,42 +216,69 @@ begin
 end;
 $$;
 
-drop trigger if exists notary_pay_profiles_before_write on public.notary_pay_profiles;
-create trigger notary_pay_profiles_before_write
-  before insert or update on public.notary_pay_profiles
-  for each row execute function private.notary_pay_profiles_before_write();
+drop trigger if exists paidspan_profiles_before_write on public.paidspan_profiles;
+create trigger paidspan_profiles_before_write
+  before insert or update on public.paidspan_profiles
+  for each row execute function private.paidspan_profiles_before_write();
 
-alter table public.notary_pay_profiles enable row level security;
-alter table public.notary_pay_profiles force row level security;
+alter table public.paidspan_profiles enable row level security;
+alter table public.paidspan_profiles force row level security;
 
-drop policy if exists "Users read own notary pay profile" on public.notary_pay_profiles;
-create policy "Users read own notary pay profile"
-  on public.notary_pay_profiles for select to authenticated
+drop policy if exists "Users read own paidspan profile" on public.paidspan_profiles;
+create policy "Users read own paidspan profile"
+  on public.paidspan_profiles for select to authenticated
   using ((select auth.uid()) = user_id);
 
-drop policy if exists "Users insert own notary pay profile" on public.notary_pay_profiles;
-create policy "Users insert own notary pay profile"
-  on public.notary_pay_profiles for insert to authenticated
+drop policy if exists "Users insert own paidspan profile" on public.paidspan_profiles;
+create policy "Users insert own paidspan profile"
+  on public.paidspan_profiles for insert to authenticated
   with check ((select auth.uid()) = user_id);
 
-drop policy if exists "Users update own notary pay profile" on public.notary_pay_profiles;
-create policy "Users update own notary pay profile"
-  on public.notary_pay_profiles for update to authenticated
+drop policy if exists "Users update own paidspan profile" on public.paidspan_profiles;
+create policy "Users update own paidspan profile"
+  on public.paidspan_profiles for update to authenticated
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
 
-drop policy if exists "Users delete own notary pay profile" on public.notary_pay_profiles;
-create policy "Users delete own notary pay profile"
-  on public.notary_pay_profiles for delete to authenticated
+drop policy if exists "Users delete own paidspan profile" on public.paidspan_profiles;
+create policy "Users delete own paidspan profile"
+  on public.paidspan_profiles for delete to authenticated
   using ((select auth.uid()) = user_id);
 
-revoke all on table public.notary_pay_profiles from public, anon, authenticated;
-grant select, insert, update, delete on table public.notary_pay_profiles to authenticated;
-grant select, insert, update, delete on table public.notary_pay_profiles to service_role;
+revoke all on table public.paidspan_profiles from public, anon, authenticated;
+grant select, insert, update, delete on table public.paidspan_profiles to authenticated;
+grant select, insert, update, delete on table public.paidspan_profiles to service_role;
 
-create unique index if not exists notary_pay_profiles_email_idx
-  on public.notary_pay_profiles (lower(email))
+create unique index if not exists paidspan_profiles_email_idx
+  on public.paidspan_profiles (lower(email))
   where email is not null;
+
+create or replace function private.normalize_account_email(p_email text)
+returns text
+language plpgsql
+immutable
+security invoker
+set search_path = ''
+as $$
+declare
+  clean text := lower(btrim(coalesce(p_email, '')));
+  local_part text;
+  domain_part text;
+begin
+  if position('@' in clean) = 0 then
+    return clean;
+  end if;
+  local_part := split_part(clean, '@', 1);
+  domain_part := split_part(clean, '@', 2);
+  if domain_part in ('gmail.com', 'googlemail.com') then
+    local_part := replace(split_part(local_part, '+', 1), '.', '');
+    domain_part := 'gmail.com';
+  end if;
+  return local_part || '@' || domain_part;
+end;
+$$;
+
+revoke all on function private.normalize_account_email(text) from public, anon, authenticated;
 
 create or replace function private.email_is_disposable(p_email text)
 returns boolean
@@ -249,23 +287,21 @@ immutable
 security invoker
 set search_path = ''
 as $$
-  select lower(split_part(coalesce(p_email, ''), '@', 2)) = any (
+  select lower(split_part(private.normalize_account_email(p_email), '@', 2)) = any (
     array[
-      '10minutemail.com',
-      'dispostable.com',
-      'fakeinbox.com',
-      'getnada.com',
-      'guerrillamail.com',
-      'guerrillamailblock.com',
-      'maildrop.cc',
-      'mailinator.com',
-      'mailnesia.com',
-      'sharklasers.com',
-      'temp-mail.org',
-      'tempmail.com',
-      'throwawaymail.com',
-      'trashmail.com',
-      'yopmail.com'
+      '10minutemail.com', '10minutemail.net', 'burnermail.io', 'discard.email',
+      'discardmail.com', 'dispostable.com', 'emailondeck.com', 'fakeinbox.com',
+      'fakemail.net', 'getairmail.com', 'getnada.com', 'grr.la',
+      'guerrillamail.biz', 'guerrillamail.com', 'guerrillamail.de', 'guerrillamail.info',
+      'guerrillamail.net', 'guerrillamail.org', 'guerrillamailblock.com', 'inboxkitten.com',
+      'maildrop.cc', 'mailcatch.com', 'mailforspam.com', 'mailinator.com',
+      'mailinator.net', 'mailnesia.com', 'mailnull.com', 'mintemail.com',
+      'moakt.com', 'mohmal.com', 'mytemp.email', 'sharklasers.com',
+      'spam4.me', 'spamgourmet.com', 'temp-mail.io', 'temp-mail.org',
+      'tempinbox.com', 'tempmail.com', 'tempmail.net', 'tempmailaddress.com',
+      'tempmailo.com', 'throwawaymail.com', 'tmpmail.net', 'tmpmail.org',
+      'trash-mail.com', 'trashmail.com', 'trashmail.de', 'trashmail.net',
+      'yopmail.com', 'yopmail.fr', 'yopmail.net'
     ]
   );
 $$;
@@ -276,7 +312,7 @@ revoke all on function private.email_is_disposable(text) from public, anon, auth
 -- Jobs. No comment, review, or rating column. attested must be true.
 -- ---------------------------------------------------------------------------
 
-create table if not exists public.notary_pay_jobs (
+create table if not exists public.paidspan_jobs (
   id uuid primary key default extensions.gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
   company_name text not null,
@@ -287,26 +323,26 @@ create table if not exists public.notary_pay_jobs (
   attested boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint notary_pay_jobs_fee_range check (fee_cents >= 0 and fee_cents <= 5000000),
-  constraint notary_pay_jobs_attested check (attested),
-  constraint notary_pay_jobs_paid_after check (paid_on is null or paid_on >= job_date),
-  constraint notary_pay_jobs_name_len check (char_length(btrim(company_name)) between 2 and 60),
-  constraint notary_pay_jobs_key_len check (char_length(company_key) >= 2)
+  constraint paidspan_jobs_fee_range check (fee_cents >= 0 and fee_cents <= 5000000),
+  constraint paidspan_jobs_attested check (attested),
+  constraint paidspan_jobs_paid_after check (paid_on is null or paid_on >= job_date),
+  constraint paidspan_jobs_name_len check (char_length(btrim(company_name)) between 2 and 60),
+  constraint paidspan_jobs_key_len check (char_length(company_key) >= 2)
 );
 
-comment on table public.notary_pay_jobs is
+comment on table public.paidspan_jobs is
   'A notary''s own signing jobs. No free-text review. company_key is set by the trigger.';
 
-create index if not exists notary_pay_jobs_user_date_idx
-  on public.notary_pay_jobs (user_id, job_date desc);
+create index if not exists paidspan_jobs_user_date_idx
+  on public.paidspan_jobs (user_id, job_date desc);
 
-create index if not exists notary_pay_jobs_company_key_idx
-  on public.notary_pay_jobs (company_key);
+create index if not exists paidspan_jobs_company_key_idx
+  on public.paidspan_jobs (company_key);
 
-create unique index if not exists notary_pay_jobs_one_entry_idx
-  on public.notary_pay_jobs (user_id, company_key, job_date, fee_cents);
+create unique index if not exists paidspan_jobs_one_entry_idx
+  on public.paidspan_jobs (user_id, company_key, job_date, fee_cents);
 
-create or replace function private.notary_pay_jobs_before_write()
+create or replace function private.paidspan_jobs_before_write()
 returns trigger
 language plpgsql
 security definer
@@ -319,6 +355,12 @@ begin
     end if;
   else
     new.user_id := auth.uid();
+    if not exists (
+      select 1 from auth.users as u
+      where u.id = auth.uid() and u.email_confirmed_at is not null
+    ) then
+      raise exception 'confirm your email' using errcode = '28000';
+    end if;
   end if;
   new.company_name := private.assert_plain_company_name(new.company_name);
   new.company_key := private.normalize_company_key(new.company_name);
@@ -342,44 +384,44 @@ begin
 end;
 $$;
 
-drop trigger if exists notary_pay_jobs_before_write on public.notary_pay_jobs;
-create trigger notary_pay_jobs_before_write
-  before insert or update on public.notary_pay_jobs
-  for each row execute function private.notary_pay_jobs_before_write();
+drop trigger if exists paidspan_jobs_before_write on public.paidspan_jobs;
+create trigger paidspan_jobs_before_write
+  before insert or update on public.paidspan_jobs
+  for each row execute function private.paidspan_jobs_before_write();
 
-alter table public.notary_pay_jobs enable row level security;
-alter table public.notary_pay_jobs force row level security;
+alter table public.paidspan_jobs enable row level security;
+alter table public.paidspan_jobs force row level security;
 
-drop policy if exists "Users read own notary pay jobs" on public.notary_pay_jobs;
-create policy "Users read own notary pay jobs"
-  on public.notary_pay_jobs for select to authenticated
+drop policy if exists "Users read own paidspan jobs" on public.paidspan_jobs;
+create policy "Users read own paidspan jobs"
+  on public.paidspan_jobs for select to authenticated
   using ((select auth.uid()) = user_id);
 
-drop policy if exists "Users insert own notary pay jobs" on public.notary_pay_jobs;
-create policy "Users insert own notary pay jobs"
-  on public.notary_pay_jobs for insert to authenticated
+drop policy if exists "Users insert own paidspan jobs" on public.paidspan_jobs;
+create policy "Users insert own paidspan jobs"
+  on public.paidspan_jobs for insert to authenticated
   with check ((select auth.uid()) = user_id);
 
-drop policy if exists "Users update own notary pay jobs" on public.notary_pay_jobs;
-create policy "Users update own notary pay jobs"
-  on public.notary_pay_jobs for update to authenticated
+drop policy if exists "Users update own paidspan jobs" on public.paidspan_jobs;
+create policy "Users update own paidspan jobs"
+  on public.paidspan_jobs for update to authenticated
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
 
-drop policy if exists "Users delete own notary pay jobs" on public.notary_pay_jobs;
-create policy "Users delete own notary pay jobs"
-  on public.notary_pay_jobs for delete to authenticated
+drop policy if exists "Users delete own paidspan jobs" on public.paidspan_jobs;
+create policy "Users delete own paidspan jobs"
+  on public.paidspan_jobs for delete to authenticated
   using ((select auth.uid()) = user_id);
 
-revoke all on table public.notary_pay_jobs from public, anon, authenticated;
-grant select, insert, update, delete on table public.notary_pay_jobs to authenticated;
-grant select, insert, update, delete on table public.notary_pay_jobs to service_role;
+revoke all on table public.paidspan_jobs from public, anon, authenticated;
+grant select, insert, update, delete on table public.paidspan_jobs to authenticated;
+grant select, insert, update, delete on table public.paidspan_jobs to service_role;
 
 -- ---------------------------------------------------------------------------
 -- Company responses. Stored for a person to review. Not readable via the API.
 -- ---------------------------------------------------------------------------
 
-create table if not exists public.notary_pay_responses (
+create table if not exists public.paidspan_responses (
   id uuid primary key default extensions.gen_random_uuid(),
   company_name text not null,
   company_key text not null,
@@ -390,24 +432,24 @@ create table if not exists public.notary_pay_responses (
   closed_at timestamptz,
   submitted_by uuid references auth.users (id) on delete set null,
   created_at timestamptz not null default now(),
-  constraint notary_pay_responses_status check (status in ('pending_review', 'reviewed', 'closed')),
-  constraint notary_pay_responses_message_len check (char_length(message) between 10 and 2000),
-  constraint notary_pay_responses_name_len check (char_length(btrim(company_name)) between 2 and 60)
+  constraint paidspan_responses_status check (status in ('pending_review', 'reviewed', 'closed')),
+  constraint paidspan_responses_message_len check (char_length(message) between 10 and 2000),
+  constraint paidspan_responses_name_len check (char_length(btrim(company_name)) between 2 and 60)
 );
 
-comment on table public.notary_pay_responses is
-  'Company correction requests. The app never selects this table. Status changes happen in the SQL editor. See apps/notary-pay-score/ADMIN_REVIEW.md.';
+comment on table public.paidspan_responses is
+  'Company correction requests. The app never selects this table. Status changes happen in the SQL editor. See apps/paidspan/ADMIN_REVIEW.md.';
 
-alter table public.notary_pay_responses enable row level security;
-alter table public.notary_pay_responses force row level security;
+alter table public.paidspan_responses enable row level security;
+alter table public.paidspan_responses force row level security;
 
 -- No select, update, or delete policy for anon or authenticated.
--- Inserts go through submit_company_response, not a table grant.
+-- Inserts go through submit_paidspan_response, not a table grant.
 
-revoke all on table public.notary_pay_responses from public, anon, authenticated;
-grant select, update on table public.notary_pay_responses to service_role;
+revoke all on table public.paidspan_responses from public, anon, authenticated;
+grant select, update on table public.paidspan_responses to service_role;
 
-create or replace function private.notary_pay_responses_before_write()
+create or replace function private.paidspan_responses_before_write()
 returns trigger
 language plpgsql
 security definer
@@ -425,14 +467,14 @@ begin
 end;
 $$;
 
-drop trigger if exists notary_pay_responses_before_write on public.notary_pay_responses;
-create trigger notary_pay_responses_before_write
-  before insert or update on public.notary_pay_responses
-  for each row execute function private.notary_pay_responses_before_write();
+drop trigger if exists paidspan_responses_before_write on public.paidspan_responses;
+create trigger paidspan_responses_before_write
+  before insert or update on public.paidspan_responses
+  for each row execute function private.paidspan_responses_before_write();
 
-revoke all on function private.notary_pay_responses_before_write() from public, anon, authenticated;
+revoke all on function private.paidspan_responses_before_write() from public, anon, authenticated;
 
-create or replace function public.submit_company_response(
+create or replace function public.submit_paidspan_response(
   p_company_name text,
   p_contact_email text,
   p_message text
@@ -464,13 +506,13 @@ begin
     raise exception 'enter a message of at least 10 characters' using errcode = '22023';
   end if;
   select count(*)::integer into recent_count
-  from public.notary_pay_responses
+  from public.paidspan_responses
   where lower(contact_email) = lower(clean_email)
     and created_at >= now() - interval '1 day';
   if recent_count >= 3 then
     raise exception 'too many requests today' using errcode = '22023';
   end if;
-  insert into public.notary_pay_responses (
+  insert into public.paidspan_responses (
     company_name, company_key, contact_email, message, status, submitted_by
   ) values (
     clean_name, clean_key, clean_email, clean_message, 'pending_review', auth.uid()
@@ -480,13 +522,13 @@ begin
 end;
 $$;
 
-comment on function public.submit_company_response(text, text, text) is
+comment on function public.submit_paidspan_response(text, text, text) is
   'Stores a company response for admin review. Always pending_review. Returns only the id, never the message.';
 
-revoke all on function public.submit_company_response(text, text, text) from public;
-grant execute on function public.submit_company_response(text, text, text) to anon, authenticated, service_role;
+revoke all on function public.submit_paidspan_response(text, text, text) from public;
+grant execute on function public.submit_paidspan_response(text, text, text) to anon, authenticated, service_role;
 
-create or replace function public.delete_expired_notary_pay_responses()
+create or replace function public.delete_expired_paidspan_responses()
 returns integer
 language plpgsql
 security definer
@@ -495,34 +537,38 @@ as $$
 declare
   removed integer;
 begin
-  delete from public.notary_pay_responses
+  delete from public.paidspan_responses
   where status = 'closed'
     and dispute_open = false
     and closed_at is not null
     and closed_at < now() - interval '24 months';
   get diagnostics removed = row_count;
+  delete from public.paidspan_signups
+  where consumed_at is null
+    and created_at < now() - interval '1 hour';
   return removed;
 end;
 $$;
 
-comment on function public.delete_expired_notary_pay_responses() is
+comment on function public.delete_expired_paidspan_responses() is
   'Deletes closed company responses 24 months after closed_at, unless dispute_open is true. Scheduled daily when pg_cron is installed.';
 
-revoke all on function public.delete_expired_notary_pay_responses() from public, anon, authenticated;
-grant execute on function public.delete_expired_notary_pay_responses() to service_role;
+revoke all on function public.delete_expired_paidspan_responses() from public, anon, authenticated;
+grant execute on function public.delete_expired_paidspan_responses() to service_role;
+
+-- pg_cron must be enabled. Supabase: Database → Extensions → pg_cron, then run this file.
+-- This fails loudly when the extension cannot be created.
+create extension if not exists pg_cron;
 
 do $$
 begin
-  if exists (select 1 from pg_namespace where nspname = 'cron')
-     and not exists (select 1 from cron.job where jobname = 'delete-closed-notary-pay-responses') then
+  if not exists (select 1 from cron.job where jobname = 'paidspan-daily-cleanup') then
     perform cron.schedule(
-      'delete-closed-notary-pay-responses',
+      'paidspan-daily-cleanup',
       '15 7 * * *',
-      'select public.delete_expired_notary_pay_responses()'
+      $job$select public.delete_expired_paidspan_responses()$job$
     );
   end if;
-exception when others then
-  raise notice 'pg_cron schedule was not created: %', sqlerrm;
 end $$;
 
 -- ---------------------------------------------------------------------------
@@ -545,7 +591,7 @@ as $$
       and u.created_at <= (now() - interval '7 days')
       and (
         select count(*)
-        from public.notary_pay_jobs as j
+        from public.paidspan_jobs as j
         where j.user_id = u.id
       ) >= 3
   );
@@ -553,11 +599,11 @@ $$;
 
 revoke all on function private.pool_contributor(uuid) from public, anon, authenticated;
 
-drop view if exists public.notary_pay_company_scores;
-drop function if exists public.company_pay_score_catalog();
-drop function if exists public.company_pay_score(text);
+drop view if exists public.paidspan_company_scores;
+drop function if exists public.paidspan_score_catalog();
+drop function if exists public.paidspan_score(text);
 
-create or replace function public.company_pay_score(p_company_key text)
+create or replace function public.paidspan_score(p_company_key text)
 returns table (
   company_key text,
   display_name text,
@@ -602,6 +648,12 @@ begin
   if auth.uid() is null then
     raise exception 'login required' using errcode = '28000';
   end if;
+  if not exists (
+    select 1 from auth.users as u
+    where u.id = auth.uid() and u.email_confirmed_at is not null
+  ) then
+    raise exception 'confirm your email' using errcode = '28000';
+  end if;
 
   if char_length(v_key) < 2 then
     return next;
@@ -612,8 +664,8 @@ begin
          count(distinct j.user_id)::integer,
          count(*) filter (where j.paid_on is not null)::integer
     into v_jobs, v_notaries, v_paid
-  from public.notary_pay_jobs as j
-  join public.notary_pay_profiles as p
+  from public.paidspan_jobs as j
+  join public.paidspan_profiles as p
     on p.user_id = j.user_id
    and p.pool_opt_in
    and private.pool_contributor(j.user_id)
@@ -624,8 +676,8 @@ begin
     into v_largest
   from (
     select count(*) as cnt
-    from public.notary_pay_jobs as j
-    join public.notary_pay_profiles as p
+    from public.paidspan_jobs as j
+    join public.paidspan_profiles as p
       on p.user_id = j.user_id
      and p.pool_opt_in
    and private.pool_contributor(j.user_id)
@@ -642,8 +694,8 @@ begin
 
   select j.company_name
     into v_name
-  from public.notary_pay_jobs as j
-  join public.notary_pay_profiles as p
+  from public.paidspan_jobs as j
+  join public.paidspan_profiles as p
     on p.user_id = j.user_id
    and p.pool_opt_in
    and private.pool_contributor(j.user_id)
@@ -661,8 +713,8 @@ begin
     count(*) filter (where j.paid_on is not null and (j.paid_on - j.job_date) <= 90)::integer,
     count(*) filter (where j.paid_on is null and (current_date - j.job_date) > 90)::integer
   into v_paid, v_avg, v_30, v_60, v_90, v_unpaid90
-  from public.notary_pay_jobs as j
-  join public.notary_pay_profiles as p
+  from public.paidspan_jobs as j
+  join public.paidspan_profiles as p
     on p.user_id = j.user_id
    and p.pool_opt_in
    and private.pool_contributor(j.user_id)
@@ -696,13 +748,13 @@ begin
 end;
 $$;
 
-comment on function public.company_pay_score(text) is
+comment on function public.paidspan_score(text) is
   'Rounded pooled figures for one company. Returns null figures when the sample is below the thresholds. No per-job rows.';
 
-revoke all on function public.company_pay_score(text) from public, anon;
-grant execute on function public.company_pay_score(text) to authenticated, service_role;
+revoke all on function public.paidspan_score(text) from public, anon;
+grant execute on function public.paidspan_score(text) to authenticated, service_role;
 
-create or replace function public.company_pay_score_catalog()
+create or replace function public.paidspan_score_catalog()
 returns table (
   company_key text,
   display_name text,
@@ -724,6 +776,12 @@ begin
   if auth.uid() is null then
     raise exception 'login required' using errcode = '28000';
   end if;
+  if not exists (
+    select 1 from auth.users as u
+    where u.id = auth.uid() and u.email_confirmed_at is not null
+  ) then
+    raise exception 'confirm your email' using errcode = '28000';
+  end if;
   return query
   select scored.company_key,
          scored.display_name,
@@ -737,24 +795,24 @@ begin
          scored.paid_sample_bucket
   from (
     select distinct j.company_key as key
-    from public.notary_pay_jobs as j
-    join public.notary_pay_profiles as p
+    from public.paidspan_jobs as j
+    join public.paidspan_profiles as p
       on p.user_id = j.user_id
      and p.pool_opt_in
    and private.pool_contributor(j.user_id)
   ) as keys
-  cross join lateral public.company_pay_score(keys.key) as scored
+  cross join lateral public.paidspan_score(keys.key) as scored
   where scored.enough_data;
 end;
 $$;
 
-comment on function public.company_pay_score_catalog() is
+comment on function public.paidspan_score_catalog() is
   'Companies that clear the publication thresholds. Below-threshold names are omitted.';
 
-revoke all on function public.company_pay_score_catalog() from public, anon;
-grant execute on function public.company_pay_score_catalog() to authenticated, service_role;
+revoke all on function public.paidspan_score_catalog() from public, anon;
+grant execute on function public.paidspan_score_catalog() to authenticated, service_role;
 
-create or replace function public.search_company_names(p_query text)
+create or replace function public.search_paidspan_companies(p_query text)
 returns table (
   company_key text,
   display_name text
@@ -770,12 +828,18 @@ begin
   if auth.uid() is null then
     raise exception 'login required' using errcode = '28000';
   end if;
+  if not exists (
+    select 1 from auth.users as u
+    where u.id = auth.uid() and u.email_confirmed_at is not null
+  ) then
+    raise exception 'confirm your email' using errcode = '28000';
+  end if;
   if char_length(v_query) < 2 then
     return;
   end if;
   return query
   select scored.company_key, scored.display_name
-  from public.company_pay_score_catalog() as scored
+  from public.paidspan_score_catalog() as scored
   where private.search_name_key(scored.company_key) like '%' || v_query || '%'
      or private.search_name_key(scored.display_name) like '%' || v_query || '%'
   order by scored.display_name
@@ -783,15 +847,15 @@ begin
 end;
 $$;
 
-comment on function public.search_company_names(text) is
+comment on function public.search_paidspan_companies(text) is
   'Published company names only, so a rare name from one notary is not suggested.';
 
-revoke all on function public.search_company_names(text) from public, anon;
-grant execute on function public.search_company_names(text) to authenticated, service_role;
+revoke all on function public.search_paidspan_companies(text) from public, anon;
+grant execute on function public.search_paidspan_companies(text) to authenticated, service_role;
 
 -- security_invoker so the view does not add a second bypass. The function it
 -- calls is the only place rows are aggregated, and it already applies the gates.
-create or replace view public.notary_pay_company_scores
+create or replace view public.paidspan_company_scores
 with (security_invoker = true) as
 select company_key,
        display_name,
@@ -803,62 +867,183 @@ select company_key,
        unpaid_past_90_pct,
        sample_bucket,
        paid_sample_bucket
-from public.company_pay_score_catalog();
+from public.paidspan_score_catalog();
 
-comment on view public.notary_pay_company_scores is
-  'Published company figures. security_invoker view over company_pay_score_catalog().';
+comment on view public.paidspan_company_scores is
+  'Published company figures. security_invoker view over paidspan_score_catalog().';
 
-revoke all on table public.notary_pay_company_scores from public, anon, authenticated;
-grant select on table public.notary_pay_company_scores to authenticated, service_role;
+revoke all on table public.paidspan_company_scores from public, anon, authenticated;
+grant select on table public.paidspan_company_scores to authenticated, service_role;
 
--- One row per signup attempt. anon cannot read it. reserve_notary_signup enforces
--- the disposable-domain list, one account per email, and the daily cap.
-create table if not exists public.notary_pay_signups (
+-- Signup record. Written by the auth.users trigger, not by an anon RPC.
+-- Unused rows (consumed_at is null) expire after 1 hour.
+create table if not exists public.paidspan_signups (
   id uuid primary key default extensions.gen_random_uuid(),
   email text not null,
+  normalized_email text not null,
+  user_id uuid,
+  terms_accepted_at timestamptz,
+  terms_version text,
+  consumed_at timestamptz,
   created_at timestamptz not null default now()
 );
 
-create unique index if not exists notary_pay_signups_email_idx
-  on public.notary_pay_signups (lower(email));
+create unique index if not exists paidspan_signups_email_idx
+  on public.paidspan_signups (normalized_email);
 
-alter table public.notary_pay_signups enable row level security;
-alter table public.notary_pay_signups force row level security;
-revoke all on table public.notary_pay_signups from public, anon, authenticated;
-grant select on table public.notary_pay_signups to service_role;
+alter table public.paidspan_signups enable row level security;
+alter table public.paidspan_signups force row level security;
+revoke all on table public.paidspan_signups from public, anon, authenticated;
+grant select, delete on table public.paidspan_signups to authenticated;
+grant select on table public.paidspan_signups to service_role;
 
-create or replace function public.reserve_notary_signup(p_email text)
+drop policy if exists "Users delete own signups" on public.paidspan_signups;
+create policy "Users delete own signups"
+  on public.paidspan_signups for delete to authenticated
+  using ((select auth.uid()) = user_id);
+
+-- Hashed IP and hashed email only. Used for signup and correction-form limits.
+create table if not exists public.paidspan_attempts (
+  id uuid primary key default extensions.gen_random_uuid(),
+  action text not null,
+  ip_hash text not null,
+  email_hash text,
+  created_at timestamptz not null default now(),
+  constraint paidspan_attempts_action check (action in ('signup', 'response'))
+);
+
+create index if not exists paidspan_attempts_lookup_idx
+  on public.paidspan_attempts (action, ip_hash, created_at desc);
+
+alter table public.paidspan_attempts enable row level security;
+alter table public.paidspan_attempts force row level security;
+revoke all on table public.paidspan_attempts from public, anon, authenticated;
+
+create or replace function public.record_paidspan_attempt(
+  p_action text,
+  p_ip_hash text,
+  p_email_hash text
+)
 returns void
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
-  clean text := lower(btrim(coalesce(p_email, '')));
-  today_count integer;
+  ip_count integer;
+  email_count integer;
 begin
-  if clean !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' then
-    raise exception 'enter an email address' using errcode = '22023';
+  if p_action not in ('signup', 'response') then
+    raise exception 'not allowed' using errcode = '22023';
   end if;
-  if private.email_is_disposable(clean) then
-    raise exception 'use a regular email address' using errcode = '22023';
+  if p_ip_hash is null or char_length(p_ip_hash) < 32 then
+    raise exception 'not allowed' using errcode = '22023';
   end if;
-  if exists (select 1 from public.notary_pay_signups where lower(email) = clean)
-     or exists (select 1 from public.notary_pay_profiles where lower(email) = clean) then
-    raise exception 'that email already has an account' using errcode = '23505';
+  select count(*)::integer into ip_count
+  from public.paidspan_attempts
+  where action = p_action
+    and ip_hash = p_ip_hash
+    and created_at >= now() - interval '1 hour';
+  if ip_count >= 5 then
+    raise exception 'too many attempts' using errcode = '22023';
   end if;
-  select count(*)::integer into today_count
-  from public.notary_pay_signups
-  where created_at >= now() - interval '1 day';
-  if today_count >= 50 then
-    raise exception 'daily signup limit' using errcode = '22023';
+  if p_email_hash is not null and char_length(p_email_hash) >= 32 then
+    select count(*)::integer into email_count
+    from public.paidspan_attempts
+    where action = p_action
+      and email_hash = p_email_hash
+      and created_at >= now() - interval '1 hour';
+    if email_count >= 5 then
+      raise exception 'too many attempts' using errcode = '22023';
+    end if;
   end if;
-  insert into public.notary_pay_signups (email) values (clean);
+  insert into public.paidspan_attempts (action, ip_hash, email_hash)
+  values (p_action, p_ip_hash, p_email_hash);
 end;
 $$;
 
-comment on function public.reserve_notary_signup(text) is
-  'Records one signup. Rejects disposable domains, a second account for the same email, and more than 50 signups in a day.';
+comment on function public.record_paidspan_attempt(text, text, text) is
+  'Records a hashed signup or correction-form attempt and rejects more than 5 in an hour for that hash.';
 
-revoke all on function public.reserve_notary_signup(text) from public;
-grant execute on function public.reserve_notary_signup(text) to anon, authenticated, service_role;
+revoke all on function public.record_paidspan_attempt(text, text, text) from public;
+grant execute on function public.record_paidspan_attempt(text, text, text) to anon, authenticated, service_role;
+
+-- Runs when auth.signUp inserts a user, so a direct signup cannot skip these checks.
+-- Supabase email confirmation must be ON. This trigger is the before-user-created check.
+create or replace function private.enforce_paidspan_signup()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  normalized text;
+  today_count integer;
+  accepted_at timestamptz;
+  accepted_version text;
+begin
+  normalized := private.normalize_account_email(new.email);
+  if normalized !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' then
+    raise exception 'enter an email address' using errcode = '22023';
+  end if;
+  if private.email_is_disposable(normalized) then
+    raise exception 'use a regular email address' using errcode = '22023';
+  end if;
+  if exists (
+    select 1 from auth.users as existing
+    where existing.id is distinct from new.id
+      and private.normalize_account_email(existing.email) = normalized
+  ) then
+    raise exception 'that email already has an account' using errcode = '23505';
+  end if;
+  select count(*)::integer into today_count
+  from auth.users
+  where created_at >= now() - interval '1 day'
+    and id is distinct from new.id;
+  if today_count >= 50 then
+    raise exception 'daily signup limit' using errcode = '22023';
+  end if;
+  begin
+    accepted_at := nullif(new.raw_user_meta_data->>'terms_accepted_at', '')::timestamptz;
+    accepted_version := nullif(new.raw_user_meta_data->>'terms_version', '');
+  exception when others then
+    accepted_at := null;
+    accepted_version := null;
+  end;
+  insert into public.paidspan_signups (
+    email, normalized_email, user_id, terms_accepted_at, terms_version, consumed_at
+  ) values (
+    new.email, normalized, new.id, accepted_at, accepted_version, now()
+  );
+  return new;
+end;
+$$;
+
+revoke all on function private.enforce_paidspan_signup() from public, anon, authenticated;
+
+drop trigger if exists paidspan_before_user_created on auth.users;
+create trigger paidspan_before_user_created
+  before insert on auth.users
+  for each row execute function private.enforce_paidspan_signup();
+
+create or replace function public.my_signup_terms()
+returns table (terms_accepted_at timestamptz, terms_version text)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'login required' using errcode = '28000';
+  end if;
+  return query
+  select s.terms_accepted_at, s.terms_version
+  from public.paidspan_signups as s
+  where s.user_id = auth.uid()
+  order by s.created_at desc
+  limit 1;
+end;
+$$;
+
+revoke all on function public.my_signup_terms() from public, anon;
+grant execute on function public.my_signup_terms() to authenticated, service_role;

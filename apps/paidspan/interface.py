@@ -1,4 +1,4 @@
-"""Screens for Notary Payment Tracker. Numbers on the lookup come from store.public_score."""
+"""Screens for Paidspan. Numbers on the lookup come from store.public_score."""
 
 from __future__ import annotations
 
@@ -37,16 +37,18 @@ from copy_text import (
 from demo import DEMO_EMAIL, DEMO_USER_ID, query_param
 from engine import (
     DUPLICATE_JOB_MESSAGE,
+    different_fee_same_day,
     dollars_to_cents,
     duplicate_job,
     format_money,
     job_row,
+    normalize_account_email,
     normalize_company_key,
     personal_stats,
     signup_block_reason,
     validate_job,
 )
-from throttle import RESPONSE_LIMIT, RESPONSE_WINDOW_SECONDS, SIGNUP_LIMIT, SIGNUP_WINDOW_SECONDS, allow
+from store import TermsRequired, attempt_hash, record_attempt
 from store import (
     company_suggestions,
     delete_job,
@@ -56,7 +58,7 @@ from store import (
     public_score,
     save_job,
     set_pool_opt_in,
-    submit_company_response,
+    submit_paidspan_response,
 )
 from theme import THEME_CSS
 
@@ -97,24 +99,6 @@ def _now() -> str:
 
 def _today() -> date:
     return date.today()
-
-
-def _throttle_bucket(action: str) -> str:
-    session = "app"
-    try:
-        from streamlit.runtime.scriptrunner import get_script_run_ctx
-
-        ctx = get_script_run_ctx()
-        if ctx is not None and ctx.session_id:
-            session = ctx.session_id
-    except Exception:
-        pass
-    ip = "none"
-    try:
-        ip = st.context.ip_address or "none"
-    except Exception:
-        pass
-    return f"{action}:{session}:{ip}"
 
 
 def _go(page: str):
@@ -211,10 +195,20 @@ def _sign_in(ctx: Ctx, email: str, password: str):
 
 
 def _sign_up(ctx: Ctx, email: str, password: str):
+    payload = {
+        "email": email,
+        "password": password,
+        "options": {
+            "data": {
+                "terms_accepted_at": st.session_state.get("terms_accepted_at") or _now(),
+                "terms_version": TERMS_VERSION,
+            }
+        },
+    }
     if ctx.local_sandbox:
         return _sign_in(ctx, email, password)
     try:
-        return ctx.supabase.auth.sign_up({"email": email, "password": password}), None
+        return ctx.supabase.auth.sign_up(payload), None
     except Exception as exc:
         return None, str(exc)
 
@@ -259,27 +253,11 @@ def render_auth(ctx: Ctx, prefix: str):
                 st.error(blocked)
             elif not accepted:
                 st.error("Accept the Terms and Privacy Policy and confirm you are 18 or older.")
-            elif not allow(_throttle_bucket("signup"), SIGNUP_LIMIT, SIGNUP_WINDOW_SECONDS):
-                st.error("Too many account attempts. Wait and try again.")
+            elif not _record_attempt(ctx, "signup", email):
+                return
             else:
-                try:
-                    from store import reserve_signup
-
-                    reserve_signup(ctx.supabase, email.strip(), local_sandbox=ctx.local_sandbox)
-                except ValueError as exc:
-                    st.error(str(exc))
-                    return
-                except Exception as exc:
-                    text = str(exc).lower()
-                    if "daily signup limit" in text:
-                        st.error("New accounts are paused for today. Try again tomorrow.")
-                    elif "already has an account" in text:
-                        st.error("That email already has an account.")
-                    elif "regular email" in text:
-                        st.error("Use a regular email address. Disposable addresses are not accepted.")
-                    else:
-                        st.error(f"Sign up failed: {exc}")
-                    return
+                st.session_state.terms_accepted_at = _now()
+                st.session_state.terms_version = TERMS_VERSION
                 response, error = _sign_up(ctx, email.strip(), password)
                 if error:
                     st.error(f"Sign up failed: {error}")
@@ -291,6 +269,62 @@ def render_auth(ctx: Ctx, prefix: str):
                     st.session_state.terms_accepted_at = _now()
                     st.session_state.terms_version = TERMS_VERSION
                     _complete_login(response)
+
+
+def _record_attempt(ctx: Ctx, action: str, email: str | None) -> bool:
+    ip = "local"
+    try:
+        raw = getattr(st.context, "ip_address", None)
+        ip = str(raw) if raw else "local"
+    except Exception:
+        pass
+    email_hash = attempt_hash(normalize_account_email(email)) if email else None
+    try:
+        record_attempt(
+            ctx.supabase,
+            action,
+            attempt_hash(ip),
+            email_hash,
+            local_sandbox=ctx.local_sandbox,
+        )
+    except ValueError as exc:
+        st.error(str(exc))
+        return False
+    except Exception as exc:
+        if "too many attempts" in str(exc).lower():
+            st.error("Too many attempts. Wait and try again.")
+            return False
+        st.error(f"Could not continue: {exc}")
+        return False
+    return True
+
+
+def _terms_form(ctx: Ctx):
+    st.warning("Accept the Terms and Privacy Policy and confirm you are 18 or older to continue.")
+    accepted = st.checkbox(SIGNUP_CHECKBOX, key="late_terms")
+    if st.button("Continue", key="late_terms_button"):
+        if not accepted:
+            st.error("Accept the Terms and Privacy Policy and confirm you are 18 or older.")
+            return
+        st.session_state.terms_accepted_at = _now()
+        st.session_state.terms_version = TERMS_VERSION
+        st.session_state.needs_terms = False
+        st.rerun()
+
+
+def _load_profile(ctx: Ctx, user_id: str):
+    try:
+        return get_my_profile(
+            ctx.supabase,
+            user_id,
+            _now(),
+            st.session_state.get("terms_accepted_at"),
+            st.session_state.get("terms_version"),
+            local_sandbox=ctx.local_sandbox,
+        )
+    except TermsRequired:
+        _terms_form(ctx)
+        return None
 
 
 def _apply_demo(ctx: Ctx):
@@ -418,13 +452,9 @@ def _my_jobs(ctx: Ctx):
         return
     user_id = st.session_state.user_id
     try:
-        get_my_profile(
-            ctx.supabase,
-            user_id,
-            _now(),
-            st.session_state.get("terms_accepted_at"),
-            st.session_state.get("terms_version"),
-        )
+        profile = _load_profile(ctx, user_id)
+        if profile is None:
+            return
         jobs = list_my_jobs(ctx.supabase, user_id)
     except Exception as exc:
         st.error(f"Could not load your jobs: {exc}")
@@ -502,6 +532,20 @@ def _add_job(ctx: Ctx, user_id: str, jobs: list[dict]):
     paid = st.checkbox("This job has been paid", key="new_paid")
     paid_on = st.date_input("Date paid", value=_today(), key="new_paid_on")
     attested = st.checkbox(ATTESTATION, key="new_attested")
+    chosen_preview = company if picked == "(none)" else picked
+    similar_fee = bool(chosen_preview) and different_fee_same_day(
+        jobs,
+        user_id=user_id,
+        company_key=normalize_company_key(chosen_preview),
+        job_date=job_date,
+        fee_cents=dollars_to_cents(fee),
+    )
+    if similar_fee:
+        st.warning(
+            "You already logged this company on this date with a different fee. "
+            "Check the box to keep both."
+        )
+        st.checkbox("Keep both jobs even though the fee differs", key="keep_different_fee")
     if st.button("Add job", type="primary"):
         chosen = company if picked == "(none)" else picked
         paid_date = paid_on if paid else None
@@ -517,14 +561,24 @@ def _add_job(ctx: Ctx, user_id: str, jobs: list[dict]):
             for error in errors:
                 st.error(error)
             return
+        key = normalize_company_key(chosen)
         if duplicate_job(
             jobs,
             user_id=user_id,
-            company_key=normalize_company_key(chosen),
+            company_key=key,
             job_date=job_date,
             fee_cents=dollars_to_cents(fee),
         ):
             st.error(DUPLICATE_JOB_MESSAGE)
+            return
+        if different_fee_same_day(
+            jobs,
+            user_id=user_id,
+            company_key=key,
+            job_date=job_date,
+            fee_cents=dollars_to_cents(fee),
+        ) and not st.session_state.get("keep_different_fee"):
+            st.warning("Check the box to keep both jobs, or change the fee or the date.")
             return
         try:
             save_job(
@@ -711,7 +765,9 @@ def _pooling(ctx: Ctx):
         return
     user_id = st.session_state.user_id
     try:
-        profile = get_my_profile(ctx.supabase, user_id, _now())
+        profile = _load_profile(ctx, user_id)
+        if profile is None:
+            return
     except Exception as exc:
         st.error(f"Could not load your setting: {exc}")
         return
@@ -746,11 +802,10 @@ def _response(ctx: Ctx):
     email = st.text_input("Contact email", key="response_email")
     message = st.text_area("Message", key="response_message", max_chars=2000, height=140)
     if st.button("Submit for review", type="primary"):
-        if not allow(_throttle_bucket("response"), RESPONSE_LIMIT, RESPONSE_WINDOW_SECONDS):
-            st.error("Too many requests from this session. Wait and try again.")
+        if not _record_attempt(ctx, "response", email):
             return
         try:
-            submit_company_response(
+            submit_paidspan_response(
                 ctx.supabase,
                 company_name=company,
                 contact_email=email,
@@ -784,7 +839,7 @@ def _method():
     st.caption(QUIET_LINE)
     for paragraph in METHOD_PARAGRAPHS:
         st.markdown(paragraph)
-    st.markdown("Company responses are reviewed by a person and are not published. See Company response.")
+    st.markdown("Company responses may be reviewed and are not published. See Company response.")
     _lookup_disclaimer()
 
 

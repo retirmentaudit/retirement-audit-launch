@@ -6,7 +6,7 @@ intentionally built. start_annual_checkout always refuses, so flipping the
 flag without replacing this function still cannot create a Stripe charge.
 """
 
-PLAN_NAME = "Notary Payment Tracker annual"
+PLAN_NAME = "Paidspan annual"
 PLAN_PRICE_CENTS = 2999
 PLAN_INTERVAL = "year"
 PLAN_PRICE_LABEL = "$29.99/yr"

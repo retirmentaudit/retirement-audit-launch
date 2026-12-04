@@ -7,7 +7,7 @@ from pathlib import Path
 from billing import PLAN_PRICE_LABEL
 from thresholds import MAX_LARGEST_NOTARY_SHARE, MIN_DISTINCT_NOTARIES, MIN_PAID_JOBS, MIN_POOLED_JOBS, POOL_WINDOW_MONTHS
 
-HEADLINE = "Notary Payment Tracker (working name)"
+HEADLINE = "Paidspan (working name)"
 TERMS_VERSION = "2026-12-draft"
 SIGNUP_CHECKBOX = "I agree to the Terms of Service and Privacy Policy, and I confirm I am 18 or older."
 VERIFY_NOTICE = (
@@ -33,13 +33,13 @@ BULLETS = (
 
 LANDING_STRIP = (
     "Informational only. Not legal or financial advice. Figures are user-reported and not verified. "
-    "They are not a statement of fact about any company. Notary Payment Tracker is independent software and is "
+    "They are not a statement of fact about any company. Paidspan is independent software and is "
     "not a signing company, a lender, or a notary association."
 )
 
 SHORT_DISCLAIMER = (
     "Informational only — not legal or financial advice. Figures are user-reported, not verified, and are "
-    "not a statement of fact about any company. Notary Payment Tracker does not tell you whether to accept a job."
+    "not a statement of fact about any company. Paidspan does not tell you whether to accept a job."
 )
 
 LOOKUP_DISCLAIMER = (

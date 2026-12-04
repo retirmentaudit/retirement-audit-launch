@@ -32,20 +32,56 @@ from thresholds import (
 
 DISPOSABLE_EMAIL_DOMAINS = frozenset({
     "10minutemail.com",
+    "10minutemail.net",
+    "burnermail.io",
+    "discard.email",
+    "discardmail.com",
     "dispostable.com",
+    "emailondeck.com",
     "fakeinbox.com",
+    "fakemail.net",
+    "getairmail.com",
     "getnada.com",
+    "grr.la",
+    "guerrillamail.biz",
     "guerrillamail.com",
+    "guerrillamail.de",
+    "guerrillamail.info",
+    "guerrillamail.net",
+    "guerrillamail.org",
     "guerrillamailblock.com",
+    "inboxkitten.com",
     "maildrop.cc",
+    "mailcatch.com",
+    "mailforspam.com",
     "mailinator.com",
+    "mailinator.net",
     "mailnesia.com",
+    "mailnull.com",
+    "mintemail.com",
+    "moakt.com",
+    "mohmal.com",
+    "mytemp.email",
     "sharklasers.com",
+    "spam4.me",
+    "spamgourmet.com",
+    "temp-mail.io",
     "temp-mail.org",
+    "tempinbox.com",
     "tempmail.com",
+    "tempmail.net",
+    "tempmailaddress.com",
+    "tempmailo.com",
     "throwawaymail.com",
+    "tmpmail.net",
+    "tmpmail.org",
+    "trash-mail.com",
     "trashmail.com",
+    "trashmail.de",
+    "trashmail.net",
     "yopmail.com",
+    "yopmail.fr",
+    "yopmail.net",
 })
 
 # Used only by search_name_key. Keep this list in sync with private.search_name_key.
@@ -268,11 +304,23 @@ def email_domain(email: str | None) -> str:
     return text.rsplit("@", 1)[-1]
 
 
+def normalize_account_email(email: str | None) -> str:
+    """Gmail addresses lose dots and +tags so one inbox cannot open two accounts."""
+    text = (email or "").strip().lower()
+    if "@" not in text:
+        return text
+    local, domain = text.rsplit("@", 1)
+    if domain in {"gmail.com", "googlemail.com"}:
+        local = local.split("+", 1)[0].replace(".", "")
+        domain = "gmail.com"
+    return f"{local}@{domain}"
+
+
 def signup_block_reason(email: str | None) -> str | None:
     text = (email or "").strip()
     if _EMAIL.fullmatch(text) is None:
         return "Enter an email address."
-    if email_domain(text) in DISPOSABLE_EMAIL_DOMAINS:
+    if email_domain(normalize_account_email(text)) in DISPOSABLE_EMAIL_DOMAINS:
         return "Use a regular email address. Disposable addresses are not accepted."
     return None
 
@@ -440,6 +488,21 @@ def personal_stats(jobs: list[dict]) -> dict:
         "unpaid_count": unpaid,
         "companies": companies,
     }
+
+
+def different_fee_same_day(jobs: list[dict], *, user_id: str, company_key: str, job_date: date, fee_cents: int, ignore_id: str | None = None) -> bool:
+    """Same notary, company, and date, with another fee. A warning, not a block."""
+    day = job_date.isoformat()
+    for row in jobs:
+        if ignore_id is not None and row.get("id") == ignore_id:
+            continue
+        if row.get("user_id") != user_id or row.get("company_key") != company_key:
+            continue
+        if str(row.get("job_date") or "")[:10] != day:
+            continue
+        if int(row.get("fee_cents") or 0) != int(fee_cents):
+            return True
+    return False
 
 
 def duplicate_job(jobs: list[dict], *, user_id: str, company_key: str, job_date: date, fee_cents: int, ignore_id: str | None = None) -> bool:

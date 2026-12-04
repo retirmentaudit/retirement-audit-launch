@@ -10,7 +10,7 @@ APP_DIR = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def demo_env(monkeypatch):
-    monkeypatch.setenv("NOTARY_PAY_SCORE_LOCAL_DEMO", "1")
+    monkeypatch.setenv("PAIDSPAN_LOCAL_DEMO", "1")
     yield
 
 
@@ -45,7 +45,7 @@ def test_home_renders_the_disclaimer_and_a_disabled_plan(demo_env):
     at = _app({"view": "home"}).run()
     assert not at.exception
     text = _text(at)
-    assert "Notary Payment Tracker (working name)" in text
+    assert "Paidspan (working name)" in text
     assert "not a statement of fact" in text.lower()
     assert "not legal" in text.lower()
     plan = next(button for button in at.button if button.label.startswith("Annual plan"))
@@ -183,10 +183,10 @@ def test_lookup_requires_sign_in(demo_env):
 def test_demo_refuses_live_keys():
     from demo import demo_active
 
-    os.environ["NOTARY_PAY_SCORE_LOCAL_DEMO"] = "1"
+    os.environ["PAIDSPAN_LOCAL_DEMO"] = "1"
     try:
         assert demo_active("sk_live_x") is False
         assert demo_active("sk_test_x") is True
         assert demo_active(None) is True
     finally:
-        del os.environ["NOTARY_PAY_SCORE_LOCAL_DEMO"]
+        del os.environ["PAIDSPAN_LOCAL_DEMO"]

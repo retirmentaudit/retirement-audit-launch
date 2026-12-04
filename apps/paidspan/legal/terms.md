@@ -1,7 +1,7 @@
-# Terms of Service — Notary Payment Tracker (working name) (DRAFT — attorney review required)
+# Terms of Service — Paidspan (working name) (DRAFT — attorney review required)
 Effective date: December 3, 2026 · Last updated: December 3, 2026 · Operated by [LEGAL ENTITY NAME, LLC] ("we," "us"), [BUSINESS ADDRESS], retirementaudit@gmail.com
 
-**1. Acceptance.** By using Notary Payment Tracker (the "Service") you agree to these Terms. If you don't agree, don't use the Service. You must be 18 or older and in the United States. Creating an account requires you to accept these Terms and the Privacy Policy and to confirm that you are 18 or older.
+**1. Acceptance.** By using Paidspan (the "Service") you agree to these Terms. If you don't agree, don't use the Service. You must be 18 or older and in the United States. Creating an account requires you to accept these Terms and the Privacy Policy and to confirm that you are 18 or older.
 
 **2. What the Service is — and isn't.** The Service is software that lets a notary keep a private log of signing jobs and, if the notary opts in, contributes those jobs to anonymous combined figures about how many days passed before payment. **It is not legal, financial, credit, or collection advice.** We are not a signing company, signing service, lender, credit reporting agency, law firm, or attorney, and we are not a notary association. **We are not affiliated with, endorsed by, or connected to any signing company or notary association.** We do not assign work, contact a company for you, or decide whether you should accept a job.
 
