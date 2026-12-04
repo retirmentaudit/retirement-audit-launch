@@ -48,7 +48,7 @@ from engine import (
     signup_block_reason,
     validate_job,
 )
-from store import TermsRequired, attempt_hash, record_attempt
+from store import TermsRequired, record_attempt
 from store import (
     company_suggestions,
     delete_job,
@@ -200,8 +200,9 @@ def _sign_up(ctx: Ctx, email: str, password: str):
         "password": password,
         "options": {
             "data": {
+                "app": "paidspan",
                 "terms_accepted_at": st.session_state.get("terms_accepted_at") or _now(),
-                "terms_version": TERMS_VERSION,
+                "terms_version": st.session_state.get("terms_version") or TERMS_VERSION,
             }
         },
     }
@@ -278,13 +279,12 @@ def _record_attempt(ctx: Ctx, action: str, email: str | None) -> bool:
         ip = str(raw) if raw else "local"
     except Exception:
         pass
-    email_hash = attempt_hash(normalize_account_email(email)) if email else None
     try:
         record_attempt(
             ctx.supabase,
             action,
-            attempt_hash(ip),
-            email_hash,
+            ip,
+            normalize_account_email(email) if email else None,
             local_sandbox=ctx.local_sandbox,
         )
     except ValueError as exc:

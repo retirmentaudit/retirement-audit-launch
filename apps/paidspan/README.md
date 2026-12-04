@@ -52,10 +52,19 @@ This version is free. `billing.py` holds the placeholder for a later annual plan
 | `APP_URL` | yes | The public URL of this app, with no trailing path |
 | `STRIPE_SECRET_KEY` | no | Unused. If it is set to a live key, local demo mode stays off. |
 | `STRIPE_PRICE_ID_NOTARYPAY` | no | Unused until a charge flow exists. |
+| `PAIDSPAN_HASH_PEPPER` | before real use | HMAC key for IP and email rate-limit hashes. At least 16 characters. Never commit it. |
+
+Set the same pepper in Postgres before the app records attempts. The migration does not contain the secret:
+
+```sql
+alter database postgres set paidspan.hash_pepper = '<the PAIDSPAN_HASH_PEPPER value>';
+```
+
+`record_paidspan_attempt` hashes the IP and email in the database. It does not accept a precomputed digest, and it does not fall back to a plain SHA-256. `anon` can still call it, because the signup form and the company form run before a session exists.
 
 Do not put the Supabase service-role key in Streamlit secrets. The app does not read it.
 
-The migration is not applied automatically. After review, run [`supabase/migrations/20261204_paidspan.sql`](../../supabase/migrations/20261204_paidspan.sql) in the Supabase SQL editor. It does not change the other apps' tables.
+The migration is not applied automatically. After review, run [`supabase/migrations/20261204_paidspan.sql`](../../supabase/migrations/20261204_paidspan.sql) in the Supabase SQL editor. It does not change the other apps' tables. The signup trigger returns immediately unless the new user's metadata has `app` = `paidspan` and a terms version, so Retirement Audit, Student Loan, and Dealer Fee Check signups are left alone. The 50-accounts-a-day cap counts `paidspan_signups` only. An unconfirmed Paidspan reservation is deleted after one hour. A confirmed signup row stays.
 
 Turn on email confirmation in the Supabase Auth settings before anyone uses this app. With confirmation on, Supabase does not issue a usable session until the person confirms the email. The database also refuses job writes and company figures when `email_confirmed_at` is empty, so a shared project cannot bypass that rule.
 

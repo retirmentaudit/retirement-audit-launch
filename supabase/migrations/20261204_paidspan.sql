@@ -273,12 +273,35 @@ begin
   if domain_part in ('gmail.com', 'googlemail.com') then
     local_part := replace(split_part(local_part, '+', 1), '.', '');
     domain_part := 'gmail.com';
+  elsif domain_part in ('icloud.com', 'me.com', 'mac.com') then
+    local_part := split_part(local_part, '+', 1);
+    domain_part := 'icloud.com';
+  elsif domain_part in (
+    'outlook.com', 'hotmail.com', 'live.com', 'msn.com',
+    'yahoo.com', 'ymail.com', 'rocketmail.com'
+  ) then
+    -- Plus-tags only. Dots stay. These domains are not the same inbox.
+    local_part := split_part(local_part, '+', 1);
   end if;
   return local_part || '@' || domain_part;
 end;
 $$;
 
 revoke all on function private.normalize_account_email(text) from public, anon, authenticated;
+
+-- True only for a signup this app created. Other apps on this project omit these keys.
+create or replace function private.is_paidspan_signup(p_meta jsonb)
+returns boolean
+language sql
+immutable
+security invoker
+set search_path = ''
+as $$
+  select coalesce(p_meta->>'app', '') = 'paidspan'
+    and nullif(btrim(coalesce(p_meta->>'terms_version', '')), '') is not null;
+$$;
+
+revoke all on function private.is_paidspan_signup(jsonb) from public, anon, authenticated;
 
 create or replace function private.email_is_disposable(p_email text)
 returns boolean
@@ -551,7 +574,7 @@ end;
 $$;
 
 comment on function public.delete_expired_paidspan_responses() is
-  'Deletes closed company responses 24 months after closed_at, unless dispute_open is true. Scheduled daily when pg_cron is installed.';
+  'Deletes closed company responses 24 months after closed_at, unless dispute_open is true. Also deletes Paidspan signup reservations that were never confirmed and are older than 1 hour. Scheduled daily when pg_cron is installed.';
 
 revoke all on function public.delete_expired_paidspan_responses() from public, anon, authenticated;
 grant execute on function public.delete_expired_paidspan_responses() to service_role;
@@ -875,8 +898,9 @@ comment on view public.paidspan_company_scores is
 revoke all on table public.paidspan_company_scores from public, anon, authenticated;
 grant select on table public.paidspan_company_scores to authenticated, service_role;
 
--- Signup record. Written by the auth.users trigger, not by an anon RPC.
--- Unused rows (consumed_at is null) expire after 1 hour.
+-- Signup record. Written by the auth.users trigger for Paidspan signups only.
+-- consumed_at stays null until the email is confirmed. Those unused reservations
+-- are deleted after 1 hour. A confirmed row stays until the person deletes it.
 create table if not exists public.paidspan_signups (
   id uuid primary key default extensions.gen_random_uuid(),
   email text not null,
@@ -919,10 +943,40 @@ alter table public.paidspan_attempts enable row level security;
 alter table public.paidspan_attempts force row level security;
 revoke all on table public.paidspan_attempts from public, anon, authenticated;
 
+-- HMAC key. Not stored in this file. The operator sets the same secret as
+-- PAIDSPAN_HASH_PEPPER: alter database postgres set paidspan.hash_pepper = '...';
+create or replace function private.paidspan_hmac(p_value text)
+returns text
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  pepper text := nullif(current_setting('paidspan.hash_pepper', true), '');
+  cleaned text := lower(btrim(coalesce(p_value, '')));
+begin
+  if pepper is null or char_length(pepper) < 16 then
+    raise exception 'not allowed' using errcode = '28000';
+  end if;
+  if cleaned = '' then
+    return null;
+  end if;
+  return encode(
+    extensions.hmac(convert_to(cleaned, 'utf8'), convert_to(pepper, 'utf8'), 'sha256'),
+    'hex'
+  );
+end;
+$$;
+
+revoke all on function private.paidspan_hmac(text) from public, anon, authenticated;
+
+drop function if exists public.record_paidspan_attempt(text, text, text);
+
 create or replace function public.record_paidspan_attempt(
   p_action text,
-  p_ip_hash text,
-  p_email_hash text
+  p_ip text,
+  p_email text
 )
 returns void
 language plpgsql
@@ -930,46 +984,52 @@ security definer
 set search_path = ''
 as $$
 declare
+  v_ip_hash text;
+  v_email_hash text;
   ip_count integer;
   email_count integer;
 begin
   if p_action not in ('signup', 'response') then
     raise exception 'not allowed' using errcode = '22023';
   end if;
-  if p_ip_hash is null or char_length(p_ip_hash) < 32 then
+  if nullif(btrim(coalesce(p_ip, '')), '') is null then
     raise exception 'not allowed' using errcode = '22023';
   end if;
+  v_ip_hash := private.paidspan_hmac(p_ip);
+  v_email_hash := private.paidspan_hmac(p_email);
   select count(*)::integer into ip_count
   from public.paidspan_attempts
   where action = p_action
-    and ip_hash = p_ip_hash
+    and ip_hash = v_ip_hash
     and created_at >= now() - interval '1 hour';
   if ip_count >= 5 then
     raise exception 'too many attempts' using errcode = '22023';
   end if;
-  if p_email_hash is not null and char_length(p_email_hash) >= 32 then
+  if v_email_hash is not null then
     select count(*)::integer into email_count
     from public.paidspan_attempts
     where action = p_action
-      and email_hash = p_email_hash
+      and email_hash = v_email_hash
       and created_at >= now() - interval '1 hour';
     if email_count >= 5 then
       raise exception 'too many attempts' using errcode = '22023';
     end if;
   end if;
   insert into public.paidspan_attempts (action, ip_hash, email_hash)
-  values (p_action, p_ip_hash, p_email_hash);
+  values (p_action, v_ip_hash, v_email_hash);
 end;
 $$;
 
 comment on function public.record_paidspan_attempt(text, text, text) is
-  'Records a hashed signup or correction-form attempt and rejects more than 5 in an hour for that hash.';
+  'Hashes the IP and email with HMAC-SHA256 and the database pepper, then rejects more than 5 attempts an hour. Does not store the raw IP or a caller-supplied digest.';
 
 revoke all on function public.record_paidspan_attempt(text, text, text) from public;
+-- anon keeps execute: the signup form and the company form run before a session exists.
 grant execute on function public.record_paidspan_attempt(text, text, text) to anon, authenticated, service_role;
 
--- Runs when auth.signUp inserts a user, so a direct signup cannot skip these checks.
--- Supabase email confirmation must be ON. This trigger is the before-user-created check.
+-- Runs when auth.signUp inserts a user. Other apps on this project do not send
+-- app=paidspan plus a terms version, and this function returns their row unchanged.
+-- Supabase email confirmation must be ON.
 create or replace function private.enforce_paidspan_signup()
 returns trigger
 language plpgsql
@@ -981,7 +1041,11 @@ declare
   today_count integer;
   accepted_at timestamptz;
   accepted_version text;
+  inserted integer;
 begin
+  if not private.is_paidspan_signup(new.raw_user_meta_data) then
+    return new;
+  end if;
   normalized := private.normalize_account_email(new.email);
   if normalized !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' then
     raise exception 'enter an email address' using errcode = '22023';
@@ -989,17 +1053,23 @@ begin
   if private.email_is_disposable(normalized) then
     raise exception 'use a regular email address' using errcode = '22023';
   end if;
+  delete from public.paidspan_signups
+  where consumed_at is null
+    and created_at < now() - interval '1 hour';
   if exists (
+    select 1 from public.paidspan_signups as existing
+    where existing.normalized_email = normalized
+  ) or exists (
     select 1 from auth.users as existing
     where existing.id is distinct from new.id
+      and private.is_paidspan_signup(existing.raw_user_meta_data)
       and private.normalize_account_email(existing.email) = normalized
   ) then
     raise exception 'that email already has an account' using errcode = '23505';
   end if;
   select count(*)::integer into today_count
-  from auth.users
-  where created_at >= now() - interval '1 day'
-    and id is distinct from new.id;
+  from public.paidspan_signups
+  where created_at >= now() - interval '1 day';
   if today_count >= 50 then
     raise exception 'daily signup limit' using errcode = '22023';
   end if;
@@ -1013,8 +1083,18 @@ begin
   insert into public.paidspan_signups (
     email, normalized_email, user_id, terms_accepted_at, terms_version, consumed_at
   ) values (
-    new.email, normalized, new.id, accepted_at, accepted_version, now()
-  );
+    new.email,
+    normalized,
+    new.id,
+    accepted_at,
+    accepted_version,
+    case when new.email_confirmed_at is null then null else now() end
+  )
+  on conflict (normalized_email) do nothing;
+  get diagnostics inserted = row_count;
+  if inserted = 0 then
+    raise exception 'that email already has an account' using errcode = '23505';
+  end if;
   return new;
 end;
 $$;
@@ -1025,6 +1105,36 @@ drop trigger if exists paidspan_before_user_created on auth.users;
 create trigger paidspan_before_user_created
   before insert on auth.users
   for each row execute function private.enforce_paidspan_signup();
+
+-- Marks the reservation used once the email is confirmed. Never raises, so a
+-- confirmation for any app on this project can still finish.
+create or replace function private.consume_paidspan_signup()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.is_paidspan_signup(new.raw_user_meta_data) then
+    return new;
+  end if;
+  if new.email_confirmed_at is null then
+    return new;
+  end if;
+  update public.paidspan_signups
+  set consumed_at = coalesce(consumed_at, now())
+  where user_id = new.id
+    and consumed_at is null;
+  return new;
+end;
+$$;
+
+revoke all on function private.consume_paidspan_signup() from public, anon, authenticated;
+
+drop trigger if exists paidspan_consume_signup on auth.users;
+create trigger paidspan_consume_signup
+  after update of email_confirmed_at on auth.users
+  for each row execute function private.consume_paidspan_signup();
 
 create or replace function public.my_signup_terms()
 returns table (terms_accepted_at timestamptz, terms_version text)

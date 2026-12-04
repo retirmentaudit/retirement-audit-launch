@@ -386,60 +386,212 @@ def test_plain_names_duplicates_and_twelve_month_deletion(database):
     assert kept == "keep@example.com,new@example.com"
     denied_reserve = _psql("select public.reserve_signing_signup('person@example.com');", DB)
     assert denied_reserve.returncode != 0
-    disposable = _psql(
+
+
+PAIDSPAN_META = '{"app":"paidspan","terms_version":"2026-12-draft","terms_accepted_at":"2026-12-03T00:00:00Z"}'
+
+
+def test_other_apps_skip_the_paidspan_signup_trigger(database):
+    _query("alter database paidspan_score_test set paidspan.hash_pepper = 'test-pepper-not-a-secret';")
+    held = _query(
+        f"""
+        insert into auth.users (id, email, created_at, raw_user_meta_data)
+        values (
+          '12121212-1212-1212-1212-121212121212',
+          'a.b+tag@gmail.com',
+          now() - interval '30 days',
+          '{PAIDSPAN_META}'::jsonb
+        );
+        select consumed_at is null
+        from public.paidspan_signups
+        where user_id = '12121212-1212-1212-1212-121212121212';
         """
-        insert into auth.users (id, email, email_confirmed_at, created_at)
-        values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'person@mailinator.com', now(), now() - interval '30 days');
+    )
+    assert held.splitlines()[-1] == "t"
+    alias = _psql(
+        f"""
+        insert into auth.users (id, email, created_at, raw_user_meta_data)
+        values (
+          '13131313-1313-1313-1313-131313131313',
+          'ab@gmail.com',
+          now() - interval '30 days',
+          '{PAIDSPAN_META}'::jsonb
+        );
+        """,
+        DB,
+    )
+    assert alias.returncode != 0
+    assert "already has an account" in alias.stderr
+    assert "duplicate key" not in alias.stderr.lower()
+    outlook = _psql(
+        f"""
+        insert into auth.users (id, email, raw_user_meta_data) values
+          ('14141414-1414-1414-1414-141414141414', 'first.last+tag@outlook.com', '{PAIDSPAN_META}'::jsonb);
+        insert into auth.users (id, email, raw_user_meta_data) values
+          ('15151515-1515-1515-1515-151515151515', 'first.last@outlook.com', '{PAIDSPAN_META}'::jsonb);
+        """,
+        DB,
+    )
+    assert outlook.returncode != 0
+    assert "already has an account" in outlook.stderr
+    dotted = _psql(
+        f"""
+        insert into auth.users (id, email, raw_user_meta_data)
+        values (
+          '16161616-1616-1616-1616-161616161616',
+          'firstlast@outlook.com',
+          '{PAIDSPAN_META}'::jsonb
+        );
+        """,
+        DB,
+    )
+    assert dotted.returncode == 0, dotted.stderr
+    disposable = _psql(
+        f"""
+        insert into auth.users (id, email, raw_user_meta_data)
+        values (
+          'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+          'person@mailinator.com',
+          '{PAIDSPAN_META}'::jsonb
+        );
         """,
         DB,
     )
     assert disposable.returncode != 0
     assert "regular email" in disposable.stderr
-    first_gmail = _psql(
+    _query(
         """
-        insert into auth.users (id, email, created_at)
-        values ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'a.b+tag@gmail.com', now() - interval '30 days');
+        insert into public.paidspan_signups (email, normalized_email, consumed_at, created_at)
+        values
+          ('stale@example.com', 'stale@example.com', null, now() - interval '2 hours'),
+          ('fresh@example.com', 'fresh@example.com', null, now()),
+          ('kept@example.com', 'kept@example.com', now() - interval '2 hours', now() - interval '2 hours');
+        """
+    )
+    removed = _query(
+        """
+        select public.delete_expired_paidspan_responses();
+        select string_agg(normalized_email, ',' order by normalized_email)
+        from public.paidspan_signups
+        where normalized_email in ('stale@example.com', 'fresh@example.com', 'kept@example.com');
+        """
+    )
+    assert removed.splitlines()[-1] == "fresh@example.com,kept@example.com"
+    reused = _psql(
+        f"""
+        insert into auth.users (id, email, raw_user_meta_data)
+        values (
+          '17171717-1717-1717-1717-171717171717',
+          'stale@example.com',
+          '{PAIDSPAN_META}'::jsonb
+        );
         """,
         DB,
     )
-    assert first_gmail.returncode == 0, first_gmail.stderr
-    gmail = _psql(
-        """
-        insert into auth.users (id, email, created_at)
-        values ('dddddddd-dddd-dddd-dddd-dddddddddddd', 'ab@gmail.com', now() - interval '30 days');
+    assert reused.returncode == 0, reused.stderr
+    fresh_block = _psql(
+        f"""
+        insert into auth.users (id, email, raw_user_meta_data)
+        values (
+          '18181818-1818-1818-1818-181818181818',
+          'fresh@example.com',
+          '{PAIDSPAN_META}'::jsonb
+        );
         """,
         DB,
     )
-    assert gmail.returncode != 0
-    assert "already has an account" in gmail.stderr
-    existing = int(_query("select count(*) from auth.users where created_at >= now() - interval '1 day';") or "0")
+    assert fresh_block.returncode != 0
+    assert "already has an account" in fresh_block.stderr
+    assert "duplicate key" not in fresh_block.stderr.lower()
+    confirmed = _query(
+        f"""
+        update auth.users
+        set email_confirmed_at = now()
+        where id = '17171717-1717-1717-1717-171717171717';
+        select consumed_at is not null
+        from public.paidspan_signups
+        where user_id = '17171717-1717-1717-1717-171717171717';
+        """
+    )
+    assert confirmed.splitlines()[-1] == "t"
+    existing = int(
+        _query(
+            """
+            select count(*) from public.paidspan_signups
+            where created_at >= now() - interval '1 day';
+            """
+        )
+        or "0"
+    )
     need = max(0, 50 - existing)
     if need:
         _query(
             f"""
-            insert into auth.users (id, email, email_confirmed_at, created_at)
-            select extensions.gen_random_uuid(), 'flood' || g || '@example.com', now(), now()
+            insert into auth.users (id, email, email_confirmed_at, created_at, raw_user_meta_data)
+            select extensions.gen_random_uuid(),
+                   'flood' || g || '@example.com',
+                   now(),
+                   now(),
+                   '{PAIDSPAN_META}'::jsonb
             from generate_series(1, {need}) as g;
             """
         )
     capped = _psql(
-        """
-        insert into auth.users (id, email, email_confirmed_at, created_at)
-        values ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'one-more@example.com', now(), now());
+        f"""
+        insert into auth.users (id, email, email_confirmed_at, created_at, raw_user_meta_data)
+        values (
+          'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+          'one-more@example.com',
+          now(),
+          now(),
+          '{PAIDSPAN_META}'::jsonb
+        );
         """,
         DB,
     )
     assert capped.returncode != 0
     assert "daily signup limit" in capped.stderr
-    stale = _query(
+    untouched = _query(
         """
-        insert into public.paidspan_signups (email, normalized_email, consumed_at, created_at)
-        values ('stale@example.com', 'stale@example.com', null, now() - interval '2 hours');
-        select public.delete_expired_paidspan_responses();
-        select count(*) from public.paidspan_signups where normalized_email = 'stale@example.com';
+        insert into auth.users (id, email, created_at, raw_user_meta_data)
+        values
+          ('19191919-1919-1919-1919-191919191919', 'person@mailinator.com', now(), '{"app":"dealer-fee"}'::jsonb),
+          ('20202020-2020-2020-2020-202020202020', 'ab+other@gmail.com', now(), '{"app":"student-loan"}'::jsonb),
+          ('21212121-2121-2121-2121-212121212121', 'after-cap@example.com', now(), null);
+        select count(*) from public.paidspan_signups
+        where email in ('person@mailinator.com', 'ab+other@gmail.com', 'after-cap@example.com');
         """
     )
-    assert stale.splitlines()[-1] == "0"
+    assert untouched.splitlines()[-1] == "0"
+    users = _query(
+        """
+        select count(*) from auth.users
+        where id in (
+          '19191919-1919-1919-1919-191919191919',
+          '20202020-2020-2020-2020-202020202020',
+          '21212121-2121-2121-2121-212121212121'
+        );
+        """
+    )
+    assert users == "3"
+    hashed = _query(
+        """
+        select public.record_paidspan_attempt('signup', '203.0.113.8', 'Person@Example.com');
+        select ip_hash = encode(
+          extensions.hmac(
+            convert_to('203.0.113.8', 'utf8'),
+            convert_to('test-pepper-not-a-secret', 'utf8'),
+            'sha256'
+          ),
+          'hex'
+        )
+        from public.paidspan_attempts
+        where action = 'signup'
+        order by created_at desc
+        limit 1;
+        """
+    )
+    assert hashed.splitlines()[-1] == "t"
 
 
 def test_unconfirmed_caller_cannot_score_or_insert_a_job(database):

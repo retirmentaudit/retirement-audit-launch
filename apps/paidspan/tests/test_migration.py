@@ -88,9 +88,19 @@ def test_public_function_enforces_the_same_thresholds_and_hides_rows():
     assert "email_confirmed_at" in text
     assert "interval '7 days'" in text
     assert "enforce_paidspan_signup" in text
+    assert "is_paidspan_signup" in text
     assert "grant execute on function public.reserve_signing_signup" not in text
     assert "create extension if not exists pg_cron" in text
     assert "record_paidspan_attempt" in text
+    assert "extensions.hmac" in text
+    assert "p_ip_hash" not in text
+    enforce = text.split("function private.enforce_paidspan_signup", 1)[1]
+    enforce = enforce.split("revoke all on function private.enforce_paidspan_signup", 1)[0]
+    cap = enforce.split("into today_count", 1)[1].split("if today_count", 1)[0]
+    assert "paidspan_signups" in cap
+    assert "auth.users" not in cap
+    assert "if not private.is_paidspan_signup" in enforce
+    assert "on conflict (normalized_email) do nothing" in enforce.lower()
     assert "daily signup limit" in text
     assert "dispute_open" in text
     assert "paidspan_jobs_one_entry_idx" in text

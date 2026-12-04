@@ -320,12 +320,32 @@ def test_name_suggestions_use_a_full_public_score():
     assert suggest_names("acme", [score], []) == ["Acme Signing"]
 
 
+def test_attempt_hmac_uses_the_pepper_and_not_plain_sha256(monkeypatch):
+    import hashlib
+    import hmac
+
+    from store import attempt_hmac
+
+    monkeypatch.delenv("PAIDSPAN_HASH_PEPPER", raising=False)
+    digest = attempt_hmac("203.0.113.8", local_sandbox=True)
+    plain = hashlib.sha256(b"203.0.113.8").hexdigest()
+    expected = hmac.new(b"local-demo-pepper-not-for-production", b"203.0.113.8", hashlib.sha256).hexdigest()
+    assert digest == expected
+    assert digest != plain
+
+
 def test_gmail_addresses_collapse_to_one_inbox():
     from engine import normalize_account_email
 
     assert normalize_account_email("A.B+tag@gmail.com") == "ab@gmail.com"
     assert normalize_account_email("ab@googlemail.com") == "ab@gmail.com"
     assert normalize_account_email("A.B@example.com") == "a.b@example.com"
+    assert normalize_account_email("First.Last+tag@outlook.com") == "first.last@outlook.com"
+    assert normalize_account_email("firstlast@outlook.com") == "firstlast@outlook.com"
+    assert normalize_account_email("Name+tag@hotmail.com") == "name@hotmail.com"
+    assert normalize_account_email("Name+tag@me.com") == "name@icloud.com"
+    assert normalize_account_email("Name+tag@yahoo.com") == "name@yahoo.com"
+    assert normalize_account_email("name-extra@yahoo.com") == "name-extra@yahoo.com"
 
 
 def test_a_different_fee_on_the_same_day_is_a_warning_not_a_block():

@@ -304,8 +304,25 @@ def email_domain(email: str | None) -> str:
     return text.rsplit("@", 1)[-1]
 
 
+_ICLOUD_DOMAINS = {"icloud.com", "me.com", "mac.com"}
+_PLUS_TAG_DOMAINS = _ICLOUD_DOMAINS | {
+    "outlook.com",
+    "hotmail.com",
+    "live.com",
+    "msn.com",
+    "yahoo.com",
+    "ymail.com",
+    "rocketmail.com",
+}
+
+
 def normalize_account_email(email: str | None) -> str:
-    """Gmail addresses lose dots and +tags so one inbox cannot open two accounts."""
+    """Fold inbox aliases so one mailbox cannot open two accounts.
+
+    Gmail drops dots and +tags. Outlook, Hotmail, Live, MSN, iCloud, and Yahoo
+    drop +tags only. me.com and mac.com are the same iCloud mailbox. Dots stay
+    on every domain except Gmail. A Yahoo hyphen address is left as written.
+    """
     text = (email or "").strip().lower()
     if "@" not in text:
         return text
@@ -313,6 +330,10 @@ def normalize_account_email(email: str | None) -> str:
     if domain in {"gmail.com", "googlemail.com"}:
         local = local.split("+", 1)[0].replace(".", "")
         domain = "gmail.com"
+    elif domain in _PLUS_TAG_DOMAINS:
+        local = local.split("+", 1)[0]
+        if domain in _ICLOUD_DOMAINS:
+            domain = "icloud.com"
     return f"{local}@{domain}"
 
 

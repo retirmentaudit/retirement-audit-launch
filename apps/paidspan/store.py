@@ -6,9 +6,10 @@ which applies the thresholds again and does not return other people's rows.
 
 from __future__ import annotations
 
-from datetime import date
-
 import hashlib
+import hmac
+import os
+from datetime import date
 
 from engine import (
     DUPLICATE_JOB_MESSAGE,
@@ -110,13 +111,42 @@ def delete_job(supabase, user_id: str, job_id: str) -> None:
     supabase.table("paidspan_jobs").delete().eq("id", job_id).eq("user_id", user_id).execute()
 
 
-def attempt_hash(value: str) -> str:
-    text = str(value or "").strip().lower()
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+# Used only when PAIDSPAN_LOCAL_DEMO is on and no pepper is configured.
+# Production refuses to hash without PAIDSPAN_HASH_PEPPER.
+_LOCAL_DEMO_PEPPER = "local-demo-pepper-not-for-production"
 
 
-def record_attempt(supabase, action: str, ip_hash: str, email_hash: str | None, *, local_sandbox: bool) -> None:
+def hash_pepper(*, local_sandbox: bool) -> str:
+    pepper = os.environ.get("PAIDSPAN_HASH_PEPPER", "").strip()
+    if len(pepper) >= 16:
+        return pepper
     if local_sandbox:
+        return _LOCAL_DEMO_PEPPER
+    raise ValueError("Set PAIDSPAN_HASH_PEPPER before recording attempts.")
+
+
+def attempt_hmac(value: str, *, local_sandbox: bool) -> str | None:
+    text = str(value or "").strip().lower()
+    if not text:
+        return None
+    key = hash_pepper(local_sandbox=local_sandbox).encode("utf-8")
+    return hmac.new(key, text.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def record_attempt(supabase, action: str, ip: str, email: str | None, *, local_sandbox: bool) -> None:
+    """Record a signup or correction attempt.
+
+    The caller passes the raw IP and email. This process HMACs them for the
+    local demo. Production sends the raw values to Postgres, which HMACs them
+    with the database pepper and does not accept a precomputed digest.
+    """
+    if action not in {"signup", "response"}:
+        raise ValueError("Not allowed.")
+    if local_sandbox:
+        ip_hash = attempt_hmac(ip, local_sandbox=True)
+        email_hash = attempt_hmac(email or "", local_sandbox=True)
+        if not ip_hash:
+            raise ValueError("Not allowed.")
         rows = _data(supabase.table("paidspan_attempts").select("*").execute())
         ip_hits = [row for row in rows if row.get("action") == action and row.get("ip_hash") == ip_hash]
         email_hits = [
@@ -129,9 +159,10 @@ def record_attempt(supabase, action: str, ip_hash: str, email_hash: str | None, 
             {"action": action, "ip_hash": ip_hash, "email_hash": email_hash}
         ).execute()
         return
+    hash_pepper(local_sandbox=False)
     supabase.rpc(
         "record_paidspan_attempt",
-        {"p_action": action, "p_ip_hash": ip_hash, "p_email_hash": email_hash},
+        {"p_action": action, "p_ip": ip, "p_email": email},
     ).execute()
 
 
