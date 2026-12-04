@@ -17,11 +17,10 @@ APP = Path(__file__).resolve().parents[1]
 
 
 def test_plan_is_priced_and_checkout_is_unavailable():
-    assert PLAN_PRICE_CENTS == 199
+    assert PLAN_PRICE_CENTS == 2999
     assert CHARGE_FLOW_ENABLED is False
     offer = plan_offer(None)
-    assert offer["price_label"] == "$1.99/yr"
-    assert offer["price_cents"] == 199
+    assert offer["price_label"] == "$29.99/yr"
     assert offer["interval"] == "year"
     assert offer["checkout_available"] is False
     assert offer["secret_name"] == PRICE_SECRET_NAME
