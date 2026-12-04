@@ -2,7 +2,7 @@
 
 An independent calculator that compares estimated payments. The first disbursement date chooses the plans: on or after July 1, 2026, RAP and Tiered Standard; earlier loans also include Standard, Graduated, Extended, IBR, PAYE, and ICR. It does not enroll anyone in a plan, contact a servicer, or recommend a plan.
 
-The free page shows the first-year monthly estimate. The full report is a **one-time $9** software purchase: lifetime comparison, payoff timeline, what-if sliders, a PDF, a share card, and saved scenarios. There is no subscription.
+The free page shows the first-year monthly estimate. The full report is a **one-time $1.99** software purchase: lifetime comparison, payoff timeline, what-if sliders, a PDF, a share card, and saved scenarios. There is no subscription.
 
 California and Illinois residents can use the free comparison. The paid report and Checkout are not offered for those states.
 
@@ -31,9 +31,9 @@ streamlit run apps/loan-plan-audit/app.py
 
 Do not commit secret values. This app does **not** create Stripe products or prices. Create them in the Stripe Dashboard, then paste the Price ID.
 
-1. In Stripe, create a one-time Price for **$9** (not a recurring price) on a product such as "Student Loan Plan Picker — Full Report". Copy the Price ID (`price_...`).
+1. In Stripe, use a one-time Price for **$1.99** (not a recurring price) on a product such as "Student Loan Plan Picker — Full Report". Copy the Price ID (`price_...`). The app does not create a product or a price.
 2. In the Streamlit app's secrets, set `STRIPE_PRICE_ID_LOANAUDIT` to that Price ID. If it is missing, the free calculator still runs and Checkout shows a setup error. The app will not call Stripe to create a product or a price.
-3. In the Supabase SQL editor, run [`supabase/migrations/20261127_loan_plan_audit.sql`](../../supabase/migrations/20261127_loan_plan_audit.sql) if it is not already applied. Then run [`supabase/migrations/20261128_loan_unlock_server_write.sql`](../../supabase/migrations/20261128_loan_unlock_server_write.sql). The second file drops user writes on `unlocks`. A signed-in user can still read their own row. Inserts go through `record_loan_unlock`, which writes only for `auth.uid()` and only when the recording token matches. It does not change Retirement Audit's `user_profiles` or `scenarios` tables.
+3. In the Supabase SQL editor, run [`supabase/migrations/20261127_loan_plan_audit.sql`](../../supabase/migrations/20261127_loan_plan_audit.sql) if it is not already applied. Then run [`supabase/migrations/20261128_loan_unlock_server_write.sql`](../../supabase/migrations/20261128_loan_unlock_server_write.sql). The second file drops user writes on `unlocks`. A signed-in user can still read their own row. Inserts go through `record_loan_unlock`, which writes only for `auth.uid()` and only when the recording token matches. It does not change Retirement Audit's `user_profiles` or `scenarios` tables. When this app should record the $1.99 fee, also run [`supabase/migrations/20261204_reprice_unlock_amounts.sql`](../../supabase/migrations/20261204_reprice_unlock_amounts.sql). That file replaces the recorded `amount_cents` (199) and does not edit the earlier migrations.
 4. Choose a long random string (at least 16 characters). Put that exact string in the Streamlit secret `UNLOCK_RECORD_TOKEN`. In the Supabase SQL editor, store only its SHA-256 digest. Do not commit the string:
 
 ```sql
@@ -69,7 +69,7 @@ If the gate row is missing, or the token does not match its digest, recording fa
 | `SUPABASE_KEY` | yes | Login and those tables (anon key, with the user's session) |
 | `STRIPE_SECRET_KEY` | yes | Creating the Checkout Session and confirming the return |
 | `APP_URL` | yes | Checkout success and cancel URLs |
-| `STRIPE_PRICE_ID_LOANAUDIT` | no | The $9 Price ID. Checkout will not start until this is set. The return URL also requires this price on the Checkout Session. |
+| `STRIPE_PRICE_ID_LOANAUDIT` | no | The $1.99 Price ID. Checkout will not start until this is set. The return URL also requires this price on the Checkout Session. |
 | `UNLOCK_RECORD_TOKEN` | no | Shared with `private.loan_unlock_gate` as a SHA-256 digest. Without it, a paid return cannot be recorded. Not the service-role key. |
 | `OPENAI_API_KEY` | no | The question box. Without it, the box says it is not configured. |
 

@@ -22,6 +22,7 @@ from checkout import (
     guest_checkout_params,
     guest_payment_decision,
     stripe_pay_link,
+    PRICE_LABEL,
 )
 from copy_text import (
     AI_INSTRUCTIONS,
@@ -753,7 +754,7 @@ def _landing(ctx: Ctx):
 
 
 def _short_form(ctx: Ctx):
-    """Four inputs, then the estimate and the $9 link on the same screen."""
+    """Four inputs, then the estimate and the $1.99 link on the same screen."""
     _ensure("loans", [{"id": 0}])
     _prime("loan_balance_0", 0.0)
     _prime("loan_rate_0", 6.5)
@@ -1314,7 +1315,7 @@ def _checkout_panel(ctx: Ctx, state: str, scenario: ScenarioInput):
     st.caption("By continuing you agree to the Terms of Service.")
     if not st.session_state.get("agreed_terms"):
         st.button(CHECKOUT_BUTTON, type="primary", key="offer_checkout", disabled=True)
-        st.caption("Check the Terms box. The button then opens checkout. The price is $9 either way.")
+        st.caption(f"Check the Terms box. The button then opens checkout. The price is ${PRICE_LABEL} either way.")
     elif ctx.local_sandbox:
         if st.button(CHECKOUT_BUTTON, type="primary", key="offer_checkout_demo"):
             _start_guest_checkout(ctx, state, scenario)

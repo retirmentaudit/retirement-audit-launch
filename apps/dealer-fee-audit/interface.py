@@ -29,7 +29,7 @@ from copy_text import (
     PUBLIC_URL,
     LANDING_STRIP,
     METHOD_PARAGRAPHS,
-    PRICE_DOLLARS,
+    PRICE_LABEL,
     QUESTIONS_TO_ASK,
     QUIET_LINE,
     RESULTS_DISCLAIMER,
@@ -720,7 +720,7 @@ def _results(ctx: Ctx):
             )
             st.markdown(names, unsafe_allow_html=True)
         st.markdown(
-            "<div class='lock'><b>Full report — one-time $" + str(PRICE_DOLLARS) + "</b><ul>"
+            "<div class='lock'><b>Full report — one-time $" + PRICE_LABEL + "</b><ul>"
             "<li>A verdict and plain-English explanation for every line, with the state source</li>"
             "<li>Doc-fee check against your state's published limit</li>"
             "<li>A ready-to-edit message asking the dealer for a revised out-the-door price</li>"

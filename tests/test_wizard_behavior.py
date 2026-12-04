@@ -1,4 +1,4 @@
-"""Behavior checks for the retirement wizard and the $5 unlock.
+"""Behavior checks for the retirement wizard and the $1.99 unlock.
 
 RETIREMENT_AUDIT_LOCAL_DEMO stubs Stripe and Supabase. These tests do not call
 OpenAI, Stripe, or a real Supabase project.
@@ -188,7 +188,8 @@ def test_subscription_checkout_and_billing_portal_are_gone():
     assert "billing_portal" not in source
     assert "create_portal_session" not in source
     assert "Upgrade to Pro" not in source
-    assert "$1.99" not in source
+    assert "$1.99/mo" not in source
+    assert "PRICE_LABEL" in source
     assert re.search(r"STRIPE_PRICE_ID(?!_ONETIME)", source) is None
     assert 'mode="subscription"' not in source
     assert "mode='subscription'" not in source
@@ -216,7 +217,7 @@ def test_unlock_button_opens_a_short_signup_and_keeps_the_audit():
         spouse1_use_traditional_401k=True,
         spouse1_trad_401k_bal=50000,
     )
-    unlock = next(button for button in at.button if button.label == "Unlock my full audit — $5")
+    unlock = next(button for button in at.button if button.label == "Unlock my full audit — $1.99")
     unlock.click()
     at.run()
     assert not at.exception, at.exception
@@ -246,8 +247,8 @@ def test_pending_checkout_shows_one_continue_button_and_keeps_answers():
     )
     text = _markdown_text(at)
     joined = text + "\n" + "\n".join(getattr(el, "value", "") or "" for el in at.success)
-    assert "Continue to the $5 checkout" in joined
-    assert "Continue to $5 checkout" in _labels(at.link_button)
+    assert "Continue to the $1.99 checkout" in joined
+    assert "Continue to $1.99 checkout" in _labels(at.link_button)
     assert "A free account is required before checkout" not in text
     assert "Create a free account to keep going" not in text
     assert int(at.session_state["spouse1_trad_401k_bal"]) == 50000
@@ -263,11 +264,10 @@ def test_free_results_keep_the_score_and_show_the_one_time_unlock():
     )
     text = _markdown_text(at)
     assert "Retirement Score:" in text
-    assert "Unlock your full Retirement Audit — $5 once" in text
+    assert "Unlock your full Retirement Audit — $1.99 once" in text
     assert "No subscription." in text
-    assert "$1.99" not in text
     assert "Upgrade to Pro" not in text
-    assert "Unlock my full audit — $5" in _labels(at.button)
+    assert "Unlock my full audit — $1.99" in _labels(at.button)
     assert at.download_button == []
 
 
@@ -298,7 +298,7 @@ def test_exhausted_free_questions_show_the_same_paywall():
         ai_question_count=3,
     )
     text = _markdown_text(at)
-    assert text.count("Unlock your full Retirement Audit — $5 once") >= 2
+    assert text.count("Unlock your full Retirement Audit — $1.99 once") >= 2
     assert "You've used your 3 free AI questions." in text or "You've used your 3 free AI questions." in "\n".join(
         getattr(el, "value", "") or "" for el in at.caption
     )

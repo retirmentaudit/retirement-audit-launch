@@ -11,6 +11,7 @@ from checkout import (
     fulfillment_decision,
     onetime_checkout_params,
     resolve_checkout_base,
+    PRICE_CENTS,
 )
 
 NOW = "2026-11-27T00:00:00+00:00"
@@ -79,6 +80,7 @@ def test_fulfillment_writes_an_unlock_row_for_this_product_only():
     assert unlocked["update"]["user_id"] == "user-1"
     assert unlocked["update"]["stripe_checkout_session_id"] == "cs_123"
     assert unlocked["update"]["terms_accepted_at"] == NOW
+    assert unlocked["update"]["amount_cents"] == PRICE_CENTS == 199
     assert "is_paid_user" not in unlocked["update"]
 
     again = fulfillment_decision(_paid(), "user-1", "a@example.com", unlocked["update"], NOW, "price_loan")
@@ -96,3 +98,13 @@ def test_fulfillment_writes_an_unlock_row_for_this_product_only():
     assert fulfillment_decision(unpaid, "user-1", "a@example.com", None, NOW, "price_loan")["reason"] == "unpaid"
     assert fulfillment_decision(_paid(), None, "a@example.com", None, NOW, "price_loan")["reason"] == "login_required"
     assert fulfillment_decision(_paid(user_id="other"), "user-1", "a@example.com", None, NOW, "price_loan")["reason"] == "user_mismatch"
+
+
+def test_reprice_migration_records_199_cents_for_loan():
+    from pathlib import Path
+
+    sql = (Path(__file__).resolve().parents[3] / "supabase" / "migrations" / "20261204_reprice_unlock_amounts.sql").read_text()
+    assert "loan_plan_audit" in sql
+    assert f"\n    {PRICE_CENTS}\n" in sql
+    assert "security definer" in sql.lower()
+    assert "set search_path = ''" in sql.lower()
