@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from checkout import PRICE_DOLLARS
+from checkout import PRICE_LABEL
 
 HEADLINE = "Whodunit Night"
 QUIET_LINE = "For players 18 and older. A printable party mystery, written as fiction."
@@ -15,7 +15,7 @@ BULLETS = (
     "For players 18 and older. You confirm that you are, and that every guest is too.",
     "First names or nicknames, an adult age range, and an optional joke. No photos, last names, or contact info.",
     "We lock a fair plot first (one culprit, everyone else cleared), then write the kit.",
-    "Free preview: the cast and the opening scene. The full printable kit is a one-time $19.",
+    f"Free preview: the cast and the opening scene. The full printable kit is a one-time ${PRICE_LABEL}.",
     "No workplace edition. No public gallery of real names.",
 )
 
@@ -43,13 +43,13 @@ WARNING_CHECKBOX = "I read the content warning. I still want cheeky party humor.
 TERMS_CHECKBOX = "I agree to the Terms of Service."
 
 REFUND_TERMS = (
-    f"One-time ${PRICE_DOLLARS}. No subscription. If a kit is broken or unusable, regenerate it free. "
+    f"One-time ${PRICE_LABEL}. No subscription. If a kit is broken or unusable, regenerate it free. "
     "If the new kit is still unusable, email retirementaudit@gmail.com and we will refund the "
-    f"${PRICE_DOLLARS}. Read the terms before you pay."
+    f"${PRICE_LABEL}. Read the terms before you pay."
 )
 
-CHECKOUT_BUTTON = f"Continue to ${PRICE_DOLLARS} checkout"
-UNLOCK_BUTTON = f"Unlock the full kit — ${PRICE_DOLLARS}"
+CHECKOUT_BUTTON = f"Continue to ${PRICE_LABEL} checkout"
+UNLOCK_BUTTON = f"Unlock the full kit — ${PRICE_LABEL}"
 
 SHORT_DISCLAIMER = (
     f"{FICTION_DISCLAIMER} {AI_LABEL} For players 18 and older. Read the kit before you share it. "

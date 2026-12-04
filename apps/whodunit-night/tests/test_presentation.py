@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from checkout import PRICE_DOLLARS
+from checkout import PRICE_LABEL
 from copy_text import AI_LABEL, CONTENT_WARNING, FICTION_DISCLAIMER, REFUND_TERMS, privacy_markdown, terms_markdown
 from generate import generate_kit
 from model import AGE_RANGES
@@ -36,14 +36,15 @@ def test_legal_pages_name_the_real_contact_and_have_no_placeholders():
     assert "do not promise you an exclusive copyright" in terms.lower()
     assert "greater of the amount you paid us in the 12 months before the claim or $50" in terms
     assert "Federal Arbitration Act" in terms
-    assert "$19" in terms
+    assert "$1.99" in terms
     assert "regenerate it free" in terms.lower()
     for name in ("Supabase", "Stripe", "OpenAI"):
         assert name in privacy
     assert "do not sell personal information" in privacy.lower()
     assert "30 days" in privacy
     assert "store set to false" in privacy or "store to false" in privacy
-    assert str(PRICE_DOLLARS) in REFUND_TERMS
+    assert PRICE_LABEL == "1.99"
+    assert PRICE_LABEL in REFUND_TERMS
     assert FICTION_DISCLAIMER.endswith("any resemblance is for laughs.")
     assert AI_LABEL == "AI-assisted."
     assert "18" in CONTENT_WARNING

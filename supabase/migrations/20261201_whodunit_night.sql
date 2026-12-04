@@ -188,7 +188,7 @@ begin
   insert into public.unlocks (
     user_id, product, stripe_checkout_session_id, paid_at, terms_accepted_at, amount_cents
   ) values (
-    caller, 'whodunit_night', p_session_id, now(), now(), 1900
+    caller, 'whodunit_night', p_session_id, now(), now(), 199
   );
 end;
 $$;

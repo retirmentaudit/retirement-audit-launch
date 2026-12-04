@@ -5,7 +5,8 @@ from pathlib import Path
 import pytest
 
 from checkout import (
-    PRICE_DOLLARS,
+    PRICE_CENTS,
+    PRICE_LABEL,
     PRICE_SETUP_ERROR,
     PRODUCT,
     PriceNotConfigured,
@@ -46,7 +47,8 @@ def test_product_and_secret_names_are_separate_from_the_other_apps():
         assert banned not in checkout.PRODUCT_DESCRIPTION.lower()
         assert banned not in checkout.STATEMENT_DESCRIPTOR.lower()
     assert checkout.UNLOCK_TOKEN_SECRET == "WHODUNIT_UNLOCK_RECORD_TOKEN"
-    assert PRICE_DOLLARS == 19
+    assert PRICE_CENTS == 199
+    assert PRICE_LABEL == "1.99"
 
 
 def test_checkout_stays_closed_until_the_host_attests_and_the_price_is_set():
@@ -81,7 +83,7 @@ def test_fulfillment_writes_an_unlock_row_for_this_product_only():
     assert unlocked["ok"] is True
     assert unlocked["reason"] == "unlocked"
     assert unlocked["update"]["product"] == PRODUCT
-    assert unlocked["update"]["amount_cents"] == 1900
+    assert unlocked["update"]["amount_cents"] == PRICE_CENTS == 199
     assert "is_paid_user" not in unlocked["update"]
 
     again = fulfillment_decision(_paid(), "user-1", "a@example.com", unlocked["update"], NOW, "price_who")
@@ -106,7 +108,7 @@ def test_price_matches_the_migration():
     import checkout
 
     sql = (Path(__file__).resolve().parents[3] / "supabase" / "migrations" / "20261201_whodunit_night.sql").read_text()
-    assert f"now(), now(), {checkout.PRICE_DOLLARS * 100}" in sql
+    assert f"now(), now(), {checkout.PRICE_CENTS}" in sql
     assert "whodunit_night" in sql
     assert "enable row level security" in sql
     assert "delete_expired_whodunit_kits" in sql

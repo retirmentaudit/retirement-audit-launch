@@ -15,7 +15,7 @@ Last updated: December 1, 2026. Contact: retirementaudit@gmail.com. Operated by 
 
 **Who processes it, and what each one gets.**
 - **Supabase** stores the account and, when you save a kit, the inputs and the generated kit. Row-level security limits those rows to your account.
-- **Stripe** processes the $19 payment and receives the payment details you enter on Stripe's page. We receive the confirmation described above, not the card number.
+- **Stripe** processes the $1.99 payment and receives the payment details you enter on Stripe's page. We receive the confirmation described above, not the card number.
 - **OpenAI** receives the kit text for moderation before the kit is shown, and the optional polish if you ask for one, as described above. It does not receive age ranges, account email, or payment data. We send a hashed id instead of your email.
 - **Streamlit and Snowflake** host the app and receive ordinary technical logs.
 

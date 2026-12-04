@@ -84,7 +84,7 @@ def test_a_paid_matching_session_records_once():
         configured_token=TOKEN,
     )
     assert recorded["recorded"] is True
-    assert recorded["update"]["amount_cents"] == 1900
+    assert recorded["update"]["amount_cents"] == 199
     again = commit_unlock(
         session=_paid(),
         user_id="user-1",

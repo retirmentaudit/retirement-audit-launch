@@ -18,6 +18,7 @@ from checkout import (
     commit_unlock,
     fulfillment_decision,
     onetime_checkout_params,
+    PRICE_LABEL,
 )
 from copy_text import (
     AI_LABEL,
@@ -542,7 +543,7 @@ def _delete_kits(ctx: Ctx):
 
 def _sidebar(ctx: Ctx):
     st.sidebar.markdown("**Whodunit Night**")
-    st.sidebar.caption("18+ · one-time $19")
+    st.sidebar.caption(f"18+ · one-time ${PRICE_LABEL}")
     st.sidebar.radio("Menu", NAV, key="nav")
     if st.session_state.get("user_logged_in"):
         st.sidebar.caption(st.session_state.get("user_email") or "Signed in")
@@ -674,7 +675,7 @@ def _preview(ctx: Ctx):
 
 def _paywall(ctx: Ctx):
     st.markdown(
-        "<div class='lock'><b>Full kit — one-time $19</b><ul>"
+        "<div class='lock'><b>Full kit — one-time $" + PRICE_LABEL + "</b><ul>"
         "<li>A character booklet for every guest: secret, costume, and what they know</li>"
         "<li>Three rounds of private clue packets</li>"
         "<li>Host guide, timing, and the reveal</li>"
@@ -820,7 +821,7 @@ def _regen_kit():
 
 def _save_kit(ctx: Ctx, kit):
     if not unlock_is_active(st.session_state.get("unlock_row")):
-        st.info("Saving a kit is part of the $19 unlock.")
+        st.info(f"Saving a kit is part of the ${PRICE_LABEL} unlock.")
         return
     row = kit_row(
         st.session_state.user_id,

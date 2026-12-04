@@ -6,6 +6,8 @@
 
 import Stripe from "https://esm.sh/stripe@14.25.0?target=denonext";
 
+const WHODUNIT_NIGHT_AMOUNT_CENTS = 199;
+
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "", {
   apiVersion: "2024-06-20",
 });
@@ -47,7 +49,7 @@ Deno.serve(async (req) => {
   // from that account is delivered here by mistake, and it still must not touch
   // a Retirement Audit profile.
   if (session.metadata?.product === "whodunit_night") {
-    return await unlockOneTimeProduct(userId, session, "whodunit_night", 1900);
+    return await unlockOneTimeProduct(userId, session, "whodunit_night", WHODUNIT_NIGHT_AMOUNT_CENTS);
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";

@@ -11,7 +11,7 @@ import json
 from dataclasses import replace
 
 from cast_bank import THEMES
-from copy_text import AI_LABEL, FICTION_DISCLAIMER
+from copy_text import AI_LABEL, FICTION_DISCLAIMER, PRICE_LABEL
 from openai_guard import PROMPT_RULES
 from engine import check_solvability
 from model import ALIBI_AT, WINDOW_END, WINDOW_START, Kit, Packet, PartyInput, Sheet, Skeleton, clock_label
@@ -190,7 +190,7 @@ def _host_sections(skeleton: Skeleton, steps: tuple[str, ...]) -> tuple[tuple[st
     )
     repair = (
         "If a kit is broken or unusable, regenerate it free from the app. "
-        "If the new kit is still unusable, email retirementaudit@gmail.com and we will refund the $19. "
+        f"If the new kit is still unusable, email retirementaudit@gmail.com and we will refund the ${PRICE_LABEL}. "
         f"The checked answer has {len(steps)} steps and is on the last page."
     )
     return (

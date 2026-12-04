@@ -1,4 +1,4 @@
-"""One-time $19 Checkout for Whodunit Night.
+"""One-time $1.99 Checkout for Whodunit Night.
 
 These functions do not call Stripe. The app retrieves a Checkout Session and
 passes it here. A paid, matching session is not enough to write `unlocks`:
@@ -13,14 +13,16 @@ import hmac
 PRODUCT = "whodunit_night"
 PRICE_SECRET = "WHODUNIT_STRIPE_PRICE_ID"
 UNLOCK_TOKEN_SECRET = "WHODUNIT_UNLOCK_RECORD_TOKEN"
-PRICE_DOLLARS = 19
+PRICE_CENTS = 199
+# Display only. Built from integer cents so the label cannot drift from the recorded fee.
+PRICE_LABEL = f"{PRICE_CENTS // 100}.{PRICE_CENTS % 100:02d}"
 # Stripe product name, price description, and statement descriptor. No other wording.
 PRODUCT_DESCRIPTION = "AI-assisted printable party game kits"
 STATEMENT_DESCRIPTOR = "PARTY GAME KITS"
 
 PRICE_SETUP_ERROR = (
     "Setup needed: WHODUNIT_STRIPE_PRICE_ID is missing. "
-    "Add the Price ID for the existing $19 one-time price (it starts with price_). "
+    f"Add the Price ID for the existing ${PRICE_LABEL} one-time price (it starts with price_). "
     "Whodunit Night does not create Stripe products or prices."
 )
 
@@ -210,7 +212,7 @@ def fulfillment_decision(
         "stripe_checkout_session_id": session_id,
         "paid_at": now_iso,
         "terms_accepted_at": now_iso,
-        "amount_cents": PRICE_DOLLARS * 100,
+        "amount_cents": PRICE_CENTS,
     }
     customer = _get(session, "customer")
     if isinstance(customer, str) and customer:
