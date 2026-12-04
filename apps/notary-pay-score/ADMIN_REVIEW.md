@@ -1,0 +1,23 @@
+# How a company response is reviewed
+
+Notary Pay Score does not publish a company's message. The lookup page never reads `notary_pay_responses`. A request does not change the figures. Figures change only when a notary adds, edits, or deletes a pooled job, or turns pooling off.
+
+This app has no admin screen and does not ship a service-role key. A person reviews requests in the Supabase SQL editor, which uses the database owner role. Do not put the service-role key in Streamlit secrets.
+
+## Steps
+
+1. A visitor submits the company response form. `public.submit_company_response` stores the company name, contact email, and message with status `pending_review`. The form cannot set any other status.
+2. The visitor sees a confirmation that the message was saved for review and is not shown on the lookup. The app does not list stored messages.
+3. A reviewer opens the Supabase SQL editor and reads rows still marked `pending_review`.
+4. The reviewer may reply by email to the contact address. That email is sent by the reviewer, not by the app.
+5. The reviewer does not paste the message into the lookup, and there is no column for a public reply.
+6. If an entry looks wrong, the notary who logged it corrects or deletes it under My jobs, or turns pooling off. That notary's jobs then leave the figures. The reviewer does not rewrite another person's job from the app.
+7. If a row must be removed and the notary will not correct it, a dashboard admin can delete that row in the SQL editor. The write trigger allows the `postgres` and `supabase_admin` session users to do that. Re-enable nothing else; the app's own users still can change only their own rows.
+8. The reviewer sets `status` to `reviewed` or `closed` in the SQL editor when the request has been handled. Closing a request does not publish it.
+9. Closed requests are deleted within 24 months, as the privacy policy describes, unless a longer period is required by law.
+
+## What the reviewer does not do
+
+- Publish the message, a rebuttal, or a rating.
+- Tell the lookup to show a narrative about the company.
+- Treat the request as verified proof that the figures are wrong. The figures stay user-reported and not verified either way.

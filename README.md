@@ -118,3 +118,7 @@ Sister calculator in [`apps/loan-plan-audit/`](apps/loan-plan-audit/). Its Strea
 ## Dealer Fee Check
 
 Quote checker in [`apps/dealer-fee-audit/`](apps/dealer-fee-audit/). Its Streamlit entry is `apps/dealer-fee-audit/app.py`. Public URL: https://dealerfeecheck.streamlit.app. Secrets (`STRIPE_PRICE_ID_DEALERFEE`, `DEALERFEE_UNLOCK_RECORD_TOKEN`) and the migration are documented in that folder's README.
+
+## Notary Pay Score
+
+Job log and anonymous payment-timing figures in [`apps/notary-pay-score/`](apps/notary-pay-score/). Its Streamlit entry is `apps/notary-pay-score/app.py`. This version is free. The annual plan placeholder is disabled and does not call Stripe. Secrets and the migration are documented in that folder's README. The migration is not applied by adding the app.

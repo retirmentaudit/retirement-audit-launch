@@ -1,0 +1,83 @@
+"""User-facing copy. Legal blocks are exact; tests check they appear where required."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from billing import PLAN_PRICE_LABEL
+from thresholds import MIN_DISTINCT_NOTARIES, MIN_POOLED_JOBS
+
+HEADLINE = "Notary Pay Score"
+QUIET_LINE = "User-reported figures only. Not a statement of fact about any company. Not legal or financial advice."
+TAGLINE = "Log your signing jobs, then look up how long a company has taken to pay."
+ALT_TAGLINE = "Anonymous figures from notaries who choose to pool their own jobs."
+
+BULLETS = (
+    "Keep a private log: company, job date, fee, and the date you were paid.",
+    "Your own totals stay on your account, including money still outstanding.",
+    "Pooling is off unless you turn it on. You can turn it off later.",
+    f"The job log and the company lookup are free. An annual plan ({PLAN_PRICE_LABEL}) is not available in this version.",
+)
+
+LANDING_STRIP = (
+    "Informational only. Not legal or financial advice. Figures are user-reported and not verified. "
+    "They are not a statement of fact about any company. Notary Pay Score is independent software and is "
+    "not a signing company, a lender, or a notary association."
+)
+
+SHORT_DISCLAIMER = (
+    "Informational only — not legal or financial advice. Figures are user-reported, not verified, and are "
+    "not a statement of fact about any company. Notary Pay Score does not tell you whether to accept a job."
+)
+
+LOOKUP_DISCLAIMER = (
+    "These figures are computed only from jobs notaries chose to include. The data is user-reported, not verified, "
+    "and is not a statement of fact about any company. Informational only. Not legal or financial advice."
+)
+
+POOL_EXPLANATION = (
+    "Pooling is off by default. If you turn it on, your jobs are combined with other notaries' jobs for the same "
+    "company. The lookup shows only the combined numbers: reported average days to payment, the share paid within "
+    "30, 60, and 90 days, the share still unpaid after 90 days, and a range for how many jobs are included. "
+    "Your name, your email, your fees, and the date of each job are not shown. Days and percentages are rounded. "
+    f"A company is listed only after at least {MIN_POOLED_JOBS} pooled jobs from at least {MIN_DISTINCT_NOTARIES} "
+    "notaries, and only when no single notary is most of that pool. Turn pooling off whenever you want. Your jobs "
+    "leave the figures. Your private log stays."
+)
+
+ATTESTATION = "I attest that this entry is accurate and from my own signing job."
+
+NOT_ENOUGH = "Not enough data yet"
+NOT_ENOUGH_DETAIL = (
+    f"A figure is shown only after at least {MIN_POOLED_JOBS} pooled jobs from at least "
+    f"{MIN_DISTINCT_NOTARIES} notaries, and only when no single notary accounts for more than half of those jobs."
+)
+
+RESPONSE_SAVED = "Saved for review. This message is not shown on the company lookup."
+PLAN_CAPTION = "Not available in this version. The job log and company lookup are free. No payment is collected."
+PLAN_BUTTON = f"Annual plan — {PLAN_PRICE_LABEL}"
+
+METHOD_PARAGRAPHS = (
+    "You enter each signing job yourself: the company, the job date, the fee, and the date paid if you have been paid. "
+    "There is no comment box and no star rating.",
+    "Days to payment for a paid job are the date paid minus the job date. A job with no paid date is unpaid. "
+    "The share still unpaid after 90 days counts jobs that are unpaid and whose job date is more than 90 days ago. "
+    "The average uses paid jobs only. Shares use every pooled job as the denominator.",
+    f"Those numbers are published only when the pool has at least {MIN_POOLED_JOBS} jobs from at least "
+    f"{MIN_DISTINCT_NOTARIES} notaries and no notary contributed more than half of the jobs. "
+    "The average is rounded to the nearest 5 days. Each share is rounded to the nearest 5 percentage points. "
+    "The sample is shown as a range, such as 5-9, rather than an exact count.",
+    "Names are matched without regard to capital letters, punctuation, or a trailing LLC, Inc., or similar ending, "
+    "so one company is not split into two. You can pick a name that is already published, or a name you have used before.",
+    "A company can send a correction request. The request is stored for a person to review. It is not posted on the lookup.",
+)
+
+_LEGAL = Path(__file__).resolve().parent / "legal"
+
+
+def terms_markdown() -> str:
+    return (_LEGAL / "terms.md").read_text(encoding="utf-8")
+
+
+def privacy_markdown() -> str:
+    return (_LEGAL / "privacy.md").read_text(encoding="utf-8")
