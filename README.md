@@ -121,4 +121,4 @@ Quote checker in [`apps/dealer-fee-audit/`](apps/dealer-fee-audit/). Its Streaml
 
 ## Paidspan (working name)
 
-Job log and anonymous payment-timing figures in [`apps/paidspan/`](apps/paidspan/). Its Streamlit entry is `apps/paidspan/app.py`. This version is free. The annual plan placeholder is disabled and does not call Stripe. Secrets and the migration are documented in that folder's README. The migration is not applied by adding the app.
+Job log and personal company scores in [`apps/paidspan/`](apps/paidspan/). Its Streamlit entry is `apps/paidspan/app.py`. Launch v1 scores only the signed-in notary's own jobs. This version is free. The annual plan placeholder is $29.99/yr, disabled, and does not call Stripe. Secrets and the migrations are documented in that folder's README. The migrations are not applied by adding the app.

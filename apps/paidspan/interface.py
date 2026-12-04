@@ -1,4 +1,4 @@
-"""Screens for Paidspan. Numbers on the lookup come from store.public_score."""
+"""Screens for Paidspan. Personal scores use the signed-in notary's jobs only."""
 
 from __future__ import annotations
 
@@ -35,6 +35,7 @@ from copy_text import (
     terms_markdown,
 )
 from demo import DEMO_EMAIL, DEMO_USER_ID, query_param
+from pooling import PERSONAL_SCORE_LABEL, POOLING_ENABLED, SCORES_PAGE
 from engine import (
     DUPLICATE_JOB_MESSAGE,
     different_fee_same_day,
@@ -55,6 +56,7 @@ from store import (
     delete_my_data,
     get_my_profile,
     list_my_jobs,
+    my_company_score,
     public_score,
     save_job,
     set_pool_opt_in,
@@ -62,27 +64,24 @@ from store import (
 )
 from theme import THEME_CSS
 
-NAV_ITEMS = (
-    "Home",
-    "My jobs",
-    "Look up a company",
-    "Pooling",
-    "Company response",
-    "How scores work",
-    "Terms",
-    "Privacy",
-)
+_NAV = ["Home", "My jobs", SCORES_PAGE]
+if POOLING_ENABLED:
+    _NAV.extend(("Pooling", "Company response"))
+_NAV.extend(("How scores work", "Terms", "Privacy"))
+NAV_ITEMS = tuple(_NAV)
 
 _VIEW_TO_NAV = {
     "home": "Home",
     "jobs": "My jobs",
-    "lookup": "Look up a company",
-    "pooling": "Pooling",
-    "response": "Company response",
+    "lookup": SCORES_PAGE,
+    "scores": SCORES_PAGE,
     "method": "How scores work",
     "terms": "Terms",
     "privacy": "Privacy",
 }
+if POOLING_ENABLED:
+    _VIEW_TO_NAV["pooling"] = "Pooling"
+    _VIEW_TO_NAV["response"] = "Company response"
 
 
 @dataclass
@@ -338,7 +337,7 @@ def _apply_demo(ctx: Ctx):
     if company:
         st.session_state.lookup_query = company
         st.session_state.active_lookup = company
-        st.session_state.nav = "Look up a company"
+        st.session_state.nav = SCORES_PAGE
     if query_param(params, "demo_unconfirmed") == "1":
         st.session_state.user_logged_in = True
         st.session_state.user_email = "unconfirmed@example.com"
@@ -367,7 +366,9 @@ def _lookup_disclaimer():
 
 def _sidebar(ctx: Ctx):
     st.sidebar.markdown(f"**{HEADLINE}**")
-    st.sidebar.caption("Private job log and anonymous figures")
+    st.sidebar.caption(
+        "Private job log and anonymous figures" if POOLING_ENABLED else "Private job log. Scores use only your own jobs."
+    )
     st.sidebar.radio("Menu", NAV_ITEMS, key="nav")
     if st.session_state.get("user_logged_in"):
         st.sidebar.caption(st.session_state.get("user_email") or "Signed in")
@@ -417,8 +418,8 @@ def _landing():
     )
     st.markdown(f"<p class='quiet-line'>{QUIET_LINE}</p>", unsafe_allow_html=True)
     col1, col2 = st.columns(2)
-    if col1.button("Look up a company", type="primary"):
-        _go("Look up a company")
+    if col1.button(SCORES_PAGE, type="primary"):
+        _go(SCORES_PAGE)
         st.rerun()
     if col2.button("Open my job log"):
         _go("My jobs")
@@ -442,7 +443,7 @@ def _days_label(job: dict) -> str:
 
 def _my_jobs(ctx: Ctx):
     st.markdown("## My jobs")
-    st.caption("This log is visible only on your account. It is not the company lookup.")
+    st.caption("This log is visible only on your account. It is not shared.")
     if not st.session_state.get("user_logged_in"):
         st.info("Log in with email to keep a job log.")
         render_auth(ctx, "jobs")
@@ -682,7 +683,89 @@ def _edit_job(ctx: Ctx, user_id: str, jobs: list[dict]):
             st.rerun()
 
 
+def _my_company_scores(ctx: Ctx):
+    st.markdown("## My company scores")
+    st.caption(PERSONAL_SCORE_LABEL)
+    if not st.session_state.get("user_logged_in"):
+        st.info("Log in to see scores from your own jobs.")
+        render_auth(ctx, "lookup")
+        _lookup_disclaimer()
+        return
+    if not st.session_state.get("email_confirmed"):
+        st.warning(VERIFY_GATE)
+        _lookup_disclaimer()
+        return
+    user_id = st.session_state.user_id
+    try:
+        jobs = list_my_jobs(ctx.supabase, user_id)
+    except Exception as exc:
+        st.error(f"Could not load your jobs: {exc}")
+        _lookup_disclaimer()
+        return
+    stats = personal_stats(jobs)
+    names = [row["company_name"] for row in stats["companies"]]
+    picked = st.session_state.pop("_lookup_pick", None)
+    if picked:
+        st.session_state.lookup_query = picked
+        st.session_state.active_lookup = picked
+    if "lookup_query" not in st.session_state:
+        st.session_state.lookup_query = ""
+    if names:
+        choice = st.selectbox("Companies in your log", names, key="own_company")
+        if st.button("Show this company", type="primary"):
+            st.session_state.active_lookup = choice
+            st.session_state.lookup_query = choice
+            st.rerun()
+    query = st.text_input("Or type a company from your log", key="lookup_query")
+    if st.button("Show my score"):
+        st.session_state.active_lookup = query
+        st.rerun()
+    active = (st.session_state.get("active_lookup") or "").strip()
+    if not active:
+        st.caption("Pick a company you have logged. A name you have not logged has no score.")
+        _lookup_disclaimer()
+        return
+    key = normalize_company_key(active)
+    if len(key) < 2:
+        st.error("Enter a company name.")
+        _lookup_disclaimer()
+        return
+    try:
+        score = my_company_score(ctx.supabase, user_id, key, _today())
+    except Exception as exc:
+        st.error(f"Could not load your score: {exc}")
+        _lookup_disclaimer()
+        return
+    _render_personal_score(active, score)
+    _lookup_disclaimer()
+
+
+def _render_personal_score(typed: str, score: dict):
+    st.subheader(score.get("display_name") or typed.strip())
+    st.caption(PERSONAL_SCORE_LABEL)
+    if not score.get("job_count"):
+        st.info("You have no logged jobs for this company.")
+        return
+    c1, c2, c3 = st.columns(3)
+    average = score.get("avg_days_to_pay")
+    c1.metric(AVERAGE_LABEL, "—" if average is None else str(average))
+    c2.metric("Jobs in this score", str(score.get("job_count")))
+    c3.metric("Paid within 30 days", f"{score.get('paid_within_30_pct')}%")
+    c4, c5, c6 = st.columns(3)
+    c4.metric("Paid within 60 days", f"{score.get('paid_within_60_pct')}%")
+    c5.metric("Paid within 90 days", f"{score.get('paid_within_90_pct')}%")
+    c6.metric("Still unpaid after 90 days", f"{score.get('unpaid_past_90_pct')}%")
+    st.caption(
+        "These numbers use only the jobs you logged for this company. "
+        "A recent unpaid job stays in the count, so it pulls the paid-within percentages down. "
+        "It is not part of the average."
+    )
+
+
 def _lookup(ctx: Ctx):
+    if not POOLING_ENABLED:
+        _my_company_scores(ctx)
+        return
     st.markdown("## Look up a company")
     st.caption("Search before you accept an offer. Sign in to see figures. They appear only when the pooled sample is large enough.")
     if not st.session_state.get("user_logged_in"):
@@ -839,7 +922,10 @@ def _method():
     st.caption(QUIET_LINE)
     for paragraph in METHOD_PARAGRAPHS:
         st.markdown(paragraph)
-    st.markdown("Company responses may be reviewed and are not published. See Company response.")
+    if POOLING_ENABLED:
+        st.markdown("Company responses may be reviewed and are not published. See Company response.")
+    else:
+        st.markdown("This version does not show a company figure to anyone else, so there is no company response form.")
     _lookup_disclaimer()
 
 
@@ -863,15 +949,18 @@ def run(ctx: Ctx):
         st.caption("Local demo. Sample jobs are fictional. Nothing here is saved to a server.")
     _sidebar(ctx)
     page = st.session_state.get("nav") or "Home"
+    if page not in NAV_ITEMS:
+        page = "Home"
+        st.session_state.nav = "Home"
     if page == "Home":
         _landing()
     elif page == "My jobs":
         _my_jobs(ctx)
-    elif page == "Look up a company":
+    elif page == SCORES_PAGE:
         _lookup(ctx)
-    elif page == "Pooling":
+    elif page == "Pooling" and POOLING_ENABLED:
         _pooling(ctx)
-    elif page == "Company response":
+    elif page == "Company response" and POOLING_ENABLED:
         _response(ctx)
     elif page == "How scores work":
         _method()

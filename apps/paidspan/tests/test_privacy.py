@@ -145,9 +145,11 @@ def test_legal_drafts_keep_placeholders_and_the_attestation():
     assert "attest" in terms.lower()
     assert "off until you turn it on" in terms.lower()
     assert "do not publish the message" in terms.lower()
+    assert "not shared or combined" in terms.lower()
     assert "don't sell" in privacy.lower() or "don't sell" in privacy.lower()
-    assert "opt in" in privacy.lower()
+    assert "only jobs you logged" in privacy.lower()
     assert "not posted" in privacy.lower()
+    assert "does not combine" in privacy.lower()
 
 
 def test_response_page_says_messages_are_not_published_and_documents_review():

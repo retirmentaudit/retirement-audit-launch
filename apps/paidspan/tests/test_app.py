@@ -65,51 +65,47 @@ def test_personal_log_shows_own_stats_and_not_other_notaries(demo_env):
     assert "There is no comment field." in text
 
 
-def test_lookup_with_enough_data_shows_rounded_figures_and_the_disclaimer(demo_env):
+def test_my_company_scores_use_only_the_signed_in_notary(demo_env):
     at = _app({"view": "lookup", "company": "Northstar Closing Desk"}).run()
     assert not at.exception, at.exception
     text = _text(at)
-    assert "Average days to payment (paid jobs only) 20" in text
-    assert "Paid jobs in this average 5-9" in text
-    assert "Paid within 30 days 80%" in text
-    assert "Still unpaid after 90 days 10%" in text
-    assert "Logged jobs in this figure: 10-24" in text
+    assert "My company scores" in text
+    assert "Based only on your own logged jobs." in text
+    assert "Average days to payment (paid jobs only) 18" in text
+    assert "Jobs in this score 2" in text
+    assert "Paid within 30 days 100%" in text
+    assert "Still unpaid after 90 days 0%" in text
+    assert "10-24" not in text
+    assert "80%" not in text
     assert "user-reported, not verified" in text
     assert "not a statement of fact about any company" in text
-    assert "Not enough data yet" not in text
+    assert "not combined" in text
     assert "demo-notary-" not in text
+    assert "Cedar Route Signings" not in text
 
 
-def test_lookup_below_the_threshold_hides_figures(demo_env):
-    at = _app({"view": "lookup", "company": "Birch Lane Signings"}).run()
+def test_a_company_only_other_notaries_logged_has_no_personal_score(demo_env):
+    at = _app({"view": "lookup", "company": "Cedar Route Signings"}).run()
     assert not at.exception, at.exception
     text = _text(at)
-    assert "Not enough data yet" in text
+    assert "You have no logged jobs for this company." in text
     assert "Average days to payment (paid jobs only)" not in text
-    assert "65%" not in text
     assert "user-reported, not verified" in text
 
 
-def test_pooling_is_off_until_the_notary_turns_it_on(demo_env):
+def test_pooling_and_company_response_are_hidden(demo_env):
     at = _app({"view": "pooling"}).run()
     assert not at.exception, at.exception
+    menu = next(item for item in at.radio if item.label == "Menu")
+    assert "Pooling" not in menu.options
+    assert "Company response" not in menu.options
+    assert "My company scores" in menu.options
     text = _text(at)
-    assert "Pooling is off." in text
-    assert "off by default" in text
-    box = next(item for item in at.checkbox if "Include my jobs" in item.label)
-    assert box.value is False
-
-
-def test_company_response_form_is_present_and_not_a_public_board(demo_env):
-    at = _app({"view": "response"}).run()
-    assert not at.exception, at.exception
-    text = _text(at)
-    assert "Company response" in text
-    assert "not posted on the lookup" in text
-    assert any(area.label == "Message" for area in at.text_area)
-    assert any(box.label == "Contact email" for box in at.text_input)
-    labels = [button.label for button in at.button]
-    assert "Submit for review" in labels
+    assert "Include my jobs" not in text
+    assert "Submit for review" not in text
+    hidden = _app({"view": "response"}).run()
+    assert "Submit for review" not in [button.label for button in hidden.button]
+    assert not hidden.text_area
 
 
 def test_terms_page_names_south_carolina_and_york_county(demo_env):
@@ -137,20 +133,15 @@ def test_terms_page_names_south_carolina_and_york_county(demo_env):
     assert "[BUSINESS ADDRESS]" in privacy_text
 
 
-def test_a_response_is_saved_for_review_and_not_shown_as_a_figure(demo_env):
+def test_a_hidden_response_form_cannot_place_a_message_on_a_score(demo_env):
     at = _app({"view": "response"}).run()
-    next(box for box in at.text_input if box.label == "Company name").set_value("Northstar Closing Desk")
-    next(box for box in at.text_input if box.label == "Contact email").set_value("ops@example.com")
-    at.text_area[0].set_value("Please look at the jobs from August.")
-    next(button for button in at.button if button.label == "Submit for review").click().run()
     assert not at.exception, at.exception
-    text = _text(at)
-    assert "Saved for review" in text
-    assert "not shown on the company lookup" in text
+    assert "Submit for review" not in [button.label for button in at.button]
     looked = _app({"view": "lookup", "company": "Northstar Closing Desk"}).run()
     lookup = _text(looked)
     assert "Please look at the jobs from August." not in lookup
     assert "ops@example.com" not in lookup
+    assert "Based only on your own logged jobs." in lookup
 
 
 def test_add_job_requires_the_attestation(demo_env):
@@ -185,7 +176,7 @@ def test_lookup_requires_sign_in(demo_env):
     at = _app({"view": "lookup", "company": "Northstar Closing Desk", "demo_login": "0"}).run()
     assert not at.exception, at.exception
     text = _text(at)
-    assert "Log in to look up a company." in text
+    assert "Log in to see scores from your own jobs." in text
     assert "Average days to payment (paid jobs only)" not in text
     assert any(box.label.startswith("I agree to the Terms") for box in at.checkbox)
 

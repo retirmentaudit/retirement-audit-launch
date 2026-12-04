@@ -17,15 +17,21 @@ from engine import (
     new_profile,
     normalize_account_email,
     passing_companies,
+    personal_company_score,
     response_row,
     score_company,
     suggest_names,
     validate_response,
 )
+from pooling import POOLING_ENABLED
 
 
 class TermsRequired(Exception):
     """The account has no stored Terms acceptance yet."""
+
+
+class PoolingDisabled(RuntimeError):
+    """Combined figures are switched off. The call does not read other notaries' jobs."""
 
 
 def _data(result) -> list:
@@ -188,7 +194,19 @@ def _local_score(supabase, company_key: str, as_of: date) -> dict:
     return score_company(jobs, profiles, company_key, as_of).as_public_dict()
 
 
+def my_company_score(supabase, user_id: str, company_key: str, as_of: date) -> dict:
+    """Score one company from the signed-in notary's own rows.
+
+    list_my_jobs filters on user_id. Postgres RLS also limits paidspan_jobs
+    to auth.uid(), so another notary's rows are not in this result.
+    """
+    jobs = list_my_jobs(supabase, user_id)
+    return personal_company_score(jobs, company_key, as_of, user_id)
+
+
 def public_score(supabase, company_key: str, *, local_sandbox: bool, as_of: date) -> dict:
+    if not POOLING_ENABLED:
+        raise PoolingDisabled("Combined figures are not available in this version.")
     if local_sandbox:
         return _local_score(supabase, company_key, as_of)
     result = supabase.rpc("paidspan_score", {"p_company_key": company_key}).execute()
@@ -200,6 +218,8 @@ def public_score(supabase, company_key: str, *, local_sandbox: bool, as_of: date
 
 def company_suggestions(supabase, query: str, user_id: str | None, *, local_sandbox: bool, as_of: date) -> list[str]:
     own = list_my_jobs(supabase, user_id) if user_id else []
+    if not POOLING_ENABLED:
+        return suggest_names(query, [], own)
     if local_sandbox:
         jobs = _data(supabase.table("paidspan_jobs").select("*").execute())
         profiles = _data(supabase.table("paidspan_profiles").select("*").execute())

@@ -5,31 +5,53 @@ from __future__ import annotations
 from pathlib import Path
 
 from billing import PLAN_PRICE_LABEL
+from pooling import POOLING_ENABLED
 from thresholds import MAX_LARGEST_NOTARY_SHARE, MIN_DISTINCT_NOTARIES, MIN_PAID_JOBS, MIN_POOLED_JOBS, POOL_WINDOW_MONTHS
 
 HEADLINE = "Paidspan (working name)"
 TERMS_VERSION = "2026-12-draft"
 SIGNUP_CHECKBOX = "I agree to the Terms of Service and Privacy Policy, and I confirm I am 18 or older."
-VERIFY_NOTICE = (
+_POOLED_VERIFY_NOTICE = (
     "We email you a confirmation link. One account per email. "
     "Logging jobs, pooling, and company figures stay closed until that email is confirmed."
 )
-VERIFY_GATE = (
+_PERSONAL_VERIFY_NOTICE = (
+    "We email you a confirmation link. One account per email. "
+    "Logging jobs and your company scores stay closed until that email is confirmed."
+)
+VERIFY_NOTICE = _POOLED_VERIFY_NOTICE if POOLING_ENABLED else _PERSONAL_VERIFY_NOTICE
+_POOLED_VERIFY_GATE = (
     "Confirm your email before you log jobs, turn on pooling, or view company figures. "
     "Open the confirmation message, then log in again."
 )
+_PERSONAL_VERIFY_GATE = (
+    "Confirm your email before you log jobs or view your company scores. "
+    "Open the confirmation message, then log in again."
+)
+VERIFY_GATE = _POOLED_VERIFY_GATE if POOLING_ENABLED else _PERSONAL_VERIFY_GATE
 CONTACT_EMAIL = "retirementaudit@gmail.com"
 AVERAGE_LABEL = "Average days to payment (paid jobs only)"
 QUIET_LINE = "User-reported figures only. Not a statement of fact about any company. Not legal or financial advice."
-TAGLINE = "Log your signing jobs, then look up how long a company has taken to pay."
-ALT_TAGLINE = "Anonymous figures from notaries who choose to pool their own jobs."
+_POOLED_TAGLINE = "Log your signing jobs, then look up how long a company has taken to pay."
+_PERSONAL_TAGLINE = "Log your signing jobs, then see how long each company has taken to pay you."
+TAGLINE = _POOLED_TAGLINE if POOLING_ENABLED else _PERSONAL_TAGLINE
+_POOLED_ALT_TAGLINE = "Anonymous figures from notaries who choose to pool their own jobs."
+_PERSONAL_ALT_TAGLINE = "Scores use only your own logged jobs. Nothing is shared or combined."
+ALT_TAGLINE = _POOLED_ALT_TAGLINE if POOLING_ENABLED else _PERSONAL_ALT_TAGLINE
 
-BULLETS = (
+_POOLED_BULLETS = (
     "Keep a private log: company, job date, fee, and the date you were paid.",
     "Your own totals stay on your account, including money still outstanding.",
     "Pooling is off unless you turn it on. You can turn it off later.",
     f"The job log and the company lookup are free. An annual plan ({PLAN_PRICE_LABEL}) is not available in this version.",
 )
+_PERSONAL_BULLETS = (
+    "Keep a private log: company, job date, fee, and the date you were paid.",
+    "Your company scores use only the jobs you logged. Nothing is combined with other notaries.",
+    "No one else can see your log or a score made from it.",
+    f"The job log and your company scores are free. An annual plan ({PLAN_PRICE_LABEL}) is not available in this version.",
+)
+BULLETS = _POOLED_BULLETS if POOLING_ENABLED else _PERSONAL_BULLETS
 
 LANDING_STRIP = (
     "Informational only. Not legal or financial advice. Figures are user-reported and not verified. "
@@ -42,10 +64,16 @@ SHORT_DISCLAIMER = (
     "not a statement of fact about any company. Paidspan does not tell you whether to accept a job."
 )
 
-LOOKUP_DISCLAIMER = (
+_POOLED_LOOKUP_DISCLAIMER = (
     "These figures are computed only from jobs notaries chose to include. The data is user-reported, not verified, "
     "and is not a statement of fact about any company. Informational only. Not legal or financial advice."
 )
+_PERSONAL_LOOKUP_DISCLAIMER = (
+    "These figures are computed only from jobs you logged. They are not combined with anyone else's jobs. "
+    "The data is user-reported, not verified, and is not a statement of fact about any company. "
+    "Informational only. Not legal or financial advice."
+)
+LOOKUP_DISCLAIMER = _POOLED_LOOKUP_DISCLAIMER if POOLING_ENABLED else _PERSONAL_LOOKUP_DISCLAIMER
 
 POOL_EXPLANATION = (
     "Pooling is off by default. If you turn it on, your jobs are combined with other notaries' jobs for the same "
@@ -70,10 +98,28 @@ NOT_ENOUGH_DETAIL = (
 )
 
 RESPONSE_SAVED = "Saved for review. This message is not shown on the company lookup."
-PLAN_CAPTION = "Not available in this version. The job log and company lookup are free. No payment is collected."
+_POOLED_PLAN_CAPTION = "Not available in this version. The job log and company lookup are free. No payment is collected."
+_PERSONAL_PLAN_CAPTION = "Not available in this version. The job log and your company scores are free. No payment is collected."
+PLAN_CAPTION = _POOLED_PLAN_CAPTION if POOLING_ENABLED else _PERSONAL_PLAN_CAPTION
 PLAN_BUTTON = f"Annual plan — {PLAN_PRICE_LABEL}"
 
-METHOD_PARAGRAPHS = (
+PERSONAL_METHOD_PARAGRAPHS = (
+    "You enter each signing job yourself: the company, the job date, the fee, and the date paid if you have been paid. "
+    "There is no comment box and no star rating.",
+    "My company scores uses only the jobs on your account for the company you pick. "
+    "Average days to payment uses your paid jobs only. The shares paid within 30, 60, and 90 days, "
+    "and the share still unpaid after 90 days, use every job you logged for that company. "
+    "A recent unpaid job is in that count, so it pulls the paid-within percentages down. It is not included in the average. "
+    "The job count is your count, not a range.",
+    "Nothing on that page is combined with another notary's jobs. No other account can open your log or your scores. "
+    "This version does not publish a combined figure and does not share your jobs.",
+    "The stored name keeps a trailing LLC or Inc., so those endings are not treated as the same company. "
+    "You can pick a company you have already logged.",
+    "These figures are user-reported and not verified. They are not a statement of fact about any company, "
+    "and they are not legal or financial advice.",
+)
+
+_POOLED_METHOD_PARAGRAPHS = (
     "You enter each signing job yourself: the company, the job date, the fee, and the date paid if you have been paid. "
     "There is no comment box and no star rating.",
     "Days to payment for a paid job are the date paid minus the job date. A job with no paid date is unpaid. "
@@ -97,6 +143,7 @@ METHOD_PARAGRAPHS = (
     "and there is a daily cap on new accounts.",
     "A company can send a correction request. We may review it. It is not posted on the lookup.",
 )
+METHOD_PARAGRAPHS = _POOLED_METHOD_PARAGRAPHS if POOLING_ENABLED else PERSONAL_METHOD_PARAGRAPHS
 
 _LEGAL = Path(__file__).resolve().parent / "legal"
 

@@ -466,6 +466,64 @@ def suggest_names(query: str, public_scores: list[PublicScore], own_jobs: list[d
     return found[:8]
 
 
+def _nearest_int(value: Decimal) -> int:
+    return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+
+
+def personal_company_score(jobs: list[dict], company_key: str, as_of: date, user_id: str) -> dict:
+    """One notary's own jobs for one company. Other people's rows are ignored.
+
+    Counts and percentages are exact for that notary. They are not the rounded
+    pooled publication, and they are not withheld for a small sample.
+    """
+    key = company_key or ""
+    rows = [
+        row
+        for row in jobs
+        if row.get("user_id") == user_id and (row.get("company_key") or "") == key
+    ]
+    names = Counter(str(row.get("company_name") or "") for row in rows if row.get("company_name"))
+    display = sorted(names.items(), key=lambda item: (-item[1], item[0]))[0][0] if names else None
+    paid_days: list[int] = []
+    within_30 = within_60 = within_90 = unpaid_past_90 = counted = 0
+    for row in rows:
+        job_day = _as_date(row.get("job_date"))
+        if job_day is None:
+            continue
+        counted += 1
+        paid_on = _as_date(row.get("paid_on"))
+        if paid_on is not None:
+            days = (paid_on - job_day).days
+            paid_days.append(days)
+            if days <= 30:
+                within_30 += 1
+            if days <= 60:
+                within_60 += 1
+            if days <= 90:
+                within_90 += 1
+        elif (as_of - job_day).days > 90:
+            unpaid_past_90 += 1
+
+    def pct(part: int) -> int | None:
+        if counted == 0:
+            return None
+        return _nearest_int(Decimal(part * 100) / Decimal(counted))
+
+    average = None
+    if paid_days:
+        average = _nearest_int(Decimal(sum(paid_days)) / Decimal(len(paid_days)))
+    return {
+        "company_key": key,
+        "display_name": display,
+        "job_count": counted,
+        "avg_days_to_pay": average,
+        "paid_within_30_pct": pct(within_30),
+        "paid_within_60_pct": pct(within_60),
+        "paid_within_90_pct": pct(within_90),
+        "unpaid_past_90_pct": pct(unpaid_past_90),
+    }
+
+
 def personal_stats(jobs: list[dict]) -> dict:
     """Exact totals for the signed-in notary. These are not published."""
     outstanding = 0
