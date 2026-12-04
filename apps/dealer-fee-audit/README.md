@@ -9,7 +9,7 @@ Texas and South Carolina (`fees.py`, dated `RULES_DATE`).
 
 - **Free:** out-the-door total, number of items to question, dollars that are optional or above a state limit,
   a chart by category, and the top flagged line explained.
-- **Paid, one-time $7:** every line explained with its state source, doc-fee check, monthly payment with and without
+- **Paid, one-time $1.99:** every line explained with its state source, doc-fee check, monthly payment with and without
   the optional items, an editable message asking the dealer for a revised quote, questions to ask, PDF download.
 
 The app never contacts a dealer, never says a fee is "illegal", and never asks for a name, VIN, SSN or account number.
@@ -22,17 +22,19 @@ The app never contacts a dealer, never says a fee is "illegal", and never asks f
 | `SUPABASE_KEY` | yes | Anon key, used with the signed-in user's session |
 | `STRIPE_SECRET_KEY` | yes | Creating the Checkout Session and confirming the return |
 | `APP_URL` | yes | Checkout success and cancel URLs |
-| `STRIPE_PRICE_ID_DEALERFEE` | no | The $7 one-time Price ID for this app. Checkout stays closed until set. |
+| `STRIPE_PRICE_ID_DEALERFEE` | no | The $1.99 one-time Price ID for this app. Checkout stays closed until set. |
 | `DEALERFEE_UNLOCK_RECORD_TOKEN` | no | Matches the SHA-256 digest in `private.dealer_fee_unlock_gate`. Without it a paid return can't be recorded. |
 
 It does not read `STRIPE_PRICE_ID_LOANAUDIT`, `STRIPE_PRICE_ID_ONETIME` or `UNLOCK_RECORD_TOKEN`. No ad pixels.
 
 ## Database
 
-`supabase/migrations/20261129_dealer_fee_audit.sql` (not applied) adds `public.dealer_fee_quotes` with row-level security,
+`supabase/migrations/20261129_dealer_fee_audit.sql` (not applied by this change) adds `public.dealer_fee_quotes` with row-level security,
 `private.dealer_fee_unlock_gate`, `public.record_dealer_fee_unlock(p_session_id, p_token)` and
 `public.delete_my_dealer_fee_unlock()`. It reuses the existing `public.unlocks` table with product `dealer_fee_audit`.
 Users can't write `unlocks` directly (that was locked down in `20261128_loan_unlock_server_write.sql`).
+When this app should record the $1.99 fee, also run [`supabase/migrations/20261204_reprice_unlock_amounts.sql`](../../supabase/migrations/20261204_reprice_unlock_amounts.sql).
+That file sets new `dealer_fee_audit` rows to 199 cents and does not edit the earlier migration.
 
 ## Tests and local demo
 

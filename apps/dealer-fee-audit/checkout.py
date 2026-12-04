@@ -1,4 +1,4 @@
-"""One-time $7 Checkout for Dealer Fee Check.
+"""One-time $1.99 Checkout for Dealer Fee Check.
 
 These functions do not call Stripe. The app retrieves a Checkout Session and
 passes it here. A paid, matching session is not enough to write `unlocks`:
@@ -16,11 +16,13 @@ from fees import residence_gate
 PRODUCT = "dealer_fee_audit"
 PRICE_SECRET = "STRIPE_PRICE_ID_DEALERFEE"
 UNLOCK_TOKEN_SECRET = "DEALERFEE_UNLOCK_RECORD_TOKEN"
-PRICE_DOLLARS = 7
+PRICE_CENTS = 199
+# Display only. Built from integer cents so the label cannot drift from the recorded fee.
+PRICE_LABEL = f"{PRICE_CENTS // 100}.{PRICE_CENTS % 100:02d}"
 
 PRICE_SETUP_ERROR = (
     "Setup needed: STRIPE_PRICE_ID_DEALERFEE is missing. "
-    "Add the Price ID for the existing $7 one-time price (it starts with price_). "
+    f"Add the Price ID for the existing ${PRICE_LABEL} one-time price (it starts with price_). "
     "Dealer Fee Check does not create Stripe products or prices."
 )
 
@@ -214,7 +216,7 @@ def fulfillment_decision(
         "stripe_checkout_session_id": session_id,
         "paid_at": now_iso,
         "terms_accepted_at": now_iso,
-        "amount_cents": PRICE_DOLLARS * 100,
+        "amount_cents": PRICE_CENTS,
     }
     customer = _get(session, "customer")
     if isinstance(customer, str) and customer:

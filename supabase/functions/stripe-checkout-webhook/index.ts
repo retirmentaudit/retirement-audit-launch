@@ -1,10 +1,12 @@
 // OPTIONAL. Not used by the Streamlit app.
-// The app unlocks a $5 payment from the Checkout success URL.
+// The app unlocks a $1.99 payment from the Checkout success URL.
 // Deploy this later only if you want a backup for buyers who never return.
 //
 // Secrets come from the function environment. This file has no secret values.
 
 import Stripe from "https://esm.sh/stripe@14.25.0?target=denonext";
+
+const LOAN_PLAN_AUDIT_AMOUNT_CENTS = 199;
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "", {
   apiVersion: "2024-06-20",
@@ -114,7 +116,7 @@ async function unlockLoanPlanAudit(userId: string, session: { id: string; custom
       product: "loan_plan_audit",
       stripe_checkout_session_id: session.id,
       stripe_customer_id: typeof session.customer === "string" ? session.customer : null,
-      amount_cents: 900,
+      amount_cents: LOAN_PLAN_AUDIT_AMOUNT_CENTS,
       paid_at: new Date().toISOString(),
     }),
   });

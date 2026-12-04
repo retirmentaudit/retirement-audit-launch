@@ -108,7 +108,7 @@ def test_app_free_results_show_preview_and_paywall(demo_env):
     assert not at.exception
     text = _all_markdown(at)
     assert "Free preview" in text
-    assert "Full report — one-time $7" in text
+    assert "Full report — one-time $1.99" in text
     assert "not a finding" in text
     assert "Message you can edit" not in text
 

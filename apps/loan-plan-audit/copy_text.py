@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from checkout import PRICE_LABEL
+
 RULES_DATE = "November 26, 2026"
 RULES_CHECKED_LINE = "Rules last checked: Nov 2026"
 
@@ -28,7 +30,7 @@ RESULTS_DISCLAIMER = (
 
 CHECKOUT_DISCLAIMER = (
     "You're buying access to a software report. It does not enroll you in any plan, change your loans, "
-    "or contact your servicer, and it does not guarantee any outcome. One-time charge of $9. 7-day refund on request."
+    f"or contact your servicer, and it does not guarantee any outcome. One-time charge of ${PRICE_LABEL}. 7-day refund on request."
 )
 
 AI_LINE = "General info only. I can't tell you which plan to choose."
@@ -52,12 +54,12 @@ ALT_TAGLINE = "Your loans. Every plan. Zero guesswork."
 BULLETS = (
     "Enter a balance, a rate, and your income. No account for the free estimate.",
     "See the first-year estimated payment for each plan side by side.",
-    "The full report is a one-time $9 software purchase where it is offered. No subscription.",
+    f"The full report is a one-time ${PRICE_LABEL} software purchase where it is offered. No subscription.",
 )
 
 CTA = "See my free estimate"
-UNLOCK_BUTTON = "Get the full report for $9"
-CHECKOUT_BUTTON = "Get the full report for $9"
+UNLOCK_BUTTON = f"Get the full report for ${PRICE_LABEL}"
+CHECKOUT_BUTTON = f"Get the full report for ${PRICE_LABEL}"
 TERMS_CHECKBOX = "I agree to the Terms of Service."
 PRIVACY_LINE = "No Social Security number, FSA ID, or servicer password. The free estimate stays in this session."
 OFFER_LEAD = "The free page shows the first-year estimated payment for each plan in this estimate."
@@ -67,7 +69,7 @@ OFFER_ITEMS = (
     "A PDF and a share card",
     "Saved scenarios on your account",
 )
-OFFER_PRICE = "One-time $9. No subscription. 7-day refund on request."
+OFFER_PRICE = f"One-time ${PRICE_LABEL}. No subscription. 7-day refund on request."
 
 RULES_BANNER = (
     f"{RULES_CHECKED_LINE}. Confirm with your servicer and StudentAid.gov before acting."

@@ -40,6 +40,7 @@ from unlock import (
     profile_is_paid,
     signup_needs_email_confirmation,
     user_can_ask,
+    PRICE_LABEL,
 )
 
 # ==========================================================
@@ -57,7 +58,7 @@ REQUIRED_SECRETS = [
     "APP_URL",
 ]
 
-# STRIPE_PRICE_ID_ONETIME is the $5 price. It is not in REQUIRED_SECRETS so a
+# STRIPE_PRICE_ID_ONETIME is the $1.99 price. It is not in REQUIRED_SECRETS so a
 # missing value cannot take the free audit offline. Checkout refuses to start
 # until the secret is set. The old subscription price id is not read.
 _secrets = None
@@ -103,12 +104,12 @@ if OPENAI_ENABLED:
         OPENAI_ENABLED = False
         openai_client = None
 
-UNLOCK_TITLE = "Unlock your full Retirement Audit — $5 once"
+UNLOCK_TITLE = f"Unlock your full Retirement Audit — ${PRICE_LABEL} once"
 UNLOCK_BODY = (
     "Get a personalized action plan (what to change first, how much to save, and a Social Security claiming note), "
     "a PDF you can keep, 50 AI questions on your numbers, and saved access anytime you come back. No subscription."
 )
-UNLOCK_BUTTON = "Unlock my full audit — $5"
+UNLOCK_BUTTON = f"Unlock my full audit — ${PRICE_LABEL}"
 
 # ==========================================================
 # STYLING
@@ -718,7 +719,7 @@ def persist_ai_question_count(user_id: str, count: int):
         return "unsaved"
 
 def create_checkout_session(user_id: str, email: str | None = None):
-    """Create the $5 Checkout Session. This is the only purchase path."""
+    """Create the $1.99 Checkout Session. This is the only purchase path."""
     params = onetime_checkout_params(user_id, email, STRIPE_PRICE_ID_ONETIME, APP_URL)
     if LOCAL_SANDBOX:
         # Screenshot mode must not create a live Checkout Session.
@@ -972,7 +973,7 @@ def render_auth_tabs(key_prefix: str, signup_first: bool = False, continue_to_ch
                 if error:
                     lowered = error.lower()
                     if "already" in lowered and "registered" in lowered:
-                        st.error("That email already has an account. Use Log in, and you'll continue to the $5 checkout.")
+                        st.error(f"That email already has an account. Use Log in, and you'll continue to the ${PRICE_LABEL} checkout.")
                     else:
                         st.error(f"Sign up failed: {error}")
                 elif signup_needs_email_confirmation(response):
@@ -980,7 +981,7 @@ def render_auth_tabs(key_prefix: str, signup_first: bool = False, continue_to_ch
                     st.session_state._email_confirmation_needed = True
                     st.info(
                         "Check your email and confirm your account. Then use Log in on this form. "
-                        "You'll continue to the $5 checkout. No subscription."
+                        f"You'll continue to the ${PRICE_LABEL} checkout. No subscription."
                     )
                 else:
                     complete_login(response, continue_to_checkout=continue_to_checkout)
@@ -1004,8 +1005,8 @@ def render_unlock_paywall(key_prefix: str):
         unsafe_allow_html=True,
     )
     if st.session_state.user_logged_in and st.session_state.get("_pending_checkout") and not st.session_state.is_paid_user:
-        st.success("You're in. Continue to the $5 checkout to unlock your audit.")
-        render_checkout_link(key_prefix, "Continue to $5 checkout")
+        st.success(f"You're in. Continue to the ${PRICE_LABEL} checkout to unlock your audit.")
+        render_checkout_link(key_prefix, f"Continue to ${PRICE_LABEL} checkout")
         return
     if not st.session_state.user_logged_in:
         auth_open = bool(st.session_state.get(f"{key_prefix}_auth_open"))
@@ -1018,7 +1019,7 @@ def render_unlock_paywall(key_prefix: str):
             if st.session_state.get("_email_confirmation_needed"):
                 st.info(
                     "Check your email and confirm your account. Then use Log in on this form. "
-                    "You'll continue to the $5 checkout. No subscription."
+                    f"You'll continue to the ${PRICE_LABEL} checkout. No subscription."
                 )
             render_auth_tabs(key_prefix, signup_first=True, continue_to_checkout=True)
         return
@@ -1118,7 +1119,7 @@ def handle_checkout_return():
         if st.session_state.is_paid_user:
             st.success("Your full audit is unlocked.")
         else:
-            st.info("This return did not include a checkout session id, so the $5 unlock was not applied.")
+            st.info(f"This return did not include a checkout session id, so the ${PRICE_LABEL} unlock was not applied.")
         return
     if not st.session_state.user_logged_in or not st.session_state.user_id:
         st.warning("Log in with the same account you used at checkout and this page will unlock the audit.")
@@ -1156,7 +1157,7 @@ def handle_checkout_return():
             refresh_paid_status()
             st.success("Your full audit is already unlocked.")
         else:
-            st.success("Payment confirmed. Your full audit is unlocked. This was a one-time $5 payment, not a subscription.")
+            st.success(f"Payment confirmed. Your full audit is unlocked. This was a one-time ${PRICE_LABEL} payment, not a subscription.")
         return
     if decision["reason"] == "unpaid":
         st.warning("Stripe has not marked this payment as paid yet. If you just paid, wait a moment and refresh.")
@@ -1167,7 +1168,7 @@ def handle_checkout_return():
         if st.session_state.is_paid_user:
             st.success("Your full audit is already unlocked.")
         else:
-            st.info("This checkout was not the $5 one-time payment, so the unlock was not applied.")
+            st.info(f"This checkout was not the ${PRICE_LABEL} one-time payment, so the unlock was not applied.")
     else:
         st.info("Checkout returned, but the audit was not unlocked.")
 
@@ -1540,7 +1541,7 @@ with st.sidebar:
         if st.session_state.is_paid_user:
             st.write("Plan: **Unlocked**")
             if st.session_state.paid_via == "one_time":
-                st.caption("$5 once")
+                st.caption(f"${PRICE_LABEL} once")
         else:
             st.write("Plan: **Free**")
         if st.button("My scenarios", use_container_width=True):
@@ -1569,7 +1570,7 @@ def render_my_scenarios():
     if st.session_state.is_paid_user:
         st.caption("Your unlock covers every saved scenario. Newest first.")
     else:
-        st.caption("Your saved scores are listed here. The $5 unlock adds the action plan and PDF on any of them. Newest first.")
+        st.caption(f"Your saved scores are listed here. The ${PRICE_LABEL} unlock adds the action plan and PDF on any of them. Newest first.")
     if st.button("Back", key="scenarios_back"):
         st.session_state["show_my_scenarios"] = False
         st.rerun()
@@ -2045,7 +2046,7 @@ elif step == 7:
     st.markdown("---")
     st.markdown("## Save this plan")
     if not (st.session_state.is_paid_user and st.session_state.user_logged_in):
-        st.caption("Saving this plan is included with the $5 unlock above. No subscription.")
+        st.caption(f"Saving this plan is included with the ${PRICE_LABEL} unlock above. No subscription.")
     else:
         scenario_name = st.text_input("Plan Name", value=st.session_state.get("scenario_name", "My Retirement Plan"), key="scenario_name")
         if st.button("Save Plan", use_container_width=True):

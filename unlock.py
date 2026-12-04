@@ -13,6 +13,9 @@ from __future__ import annotations
 FREE_AI_QUESTION_LIMIT = 3
 PAID_AI_QUESTION_LIMIT = 50
 ACTIVE_SUBSCRIPTION_STATUSES = frozenset({"active", "trialing"})
+# One-time unlock fee in integer cents. PRICE_LABEL is display only.
+PRICE_CENTS = 199
+PRICE_LABEL = f"{PRICE_CENTS // 100}.{PRICE_CENTS % 100:02d}"
 
 
 def _get(obj, key, default=None):
@@ -26,7 +29,7 @@ def _get(obj, key, default=None):
 def profile_is_paid(profile: dict | None) -> bool:
     """True for a one-time unlock and for an existing active subscription.
 
-    `is_paid_user` is the flag the app writes after a $5 payment. Subscription
+    `is_paid_user` is the flag the app writes after a $1.99 payment. Subscription
     status is checked too so a subscriber stays unlocked even if that flag was
     never set, which is how the old subscription path recorded some rows.
     """
@@ -77,7 +80,7 @@ def login_failure_message(error: str) -> str:
     if "not confirmed" in text or "email_not_confirmed" in text:
         return (
             "Confirm your email first, then log in. The confirmation message is in your inbox. "
-            "After you log in, you'll continue to the $5 checkout. No subscription."
+            f"After you log in, you'll continue to the ${PRICE_LABEL} checkout. No subscription."
         )
     return f"Login failed: {error}"
 

@@ -1,4 +1,4 @@
-"""Rules for the $5 unlock. These tests do not call Stripe, Supabase, or OpenAI."""
+"""Rules for the $1.99 unlock. These tests do not call Stripe, Supabase, or OpenAI."""
 
 from action_plan import (
     EDUCATIONAL_NOTE,
@@ -22,6 +22,8 @@ from unlock import (
     profile_is_paid,
     signup_needs_email_confirmation,
     user_can_ask,
+    PRICE_CENTS,
+    PRICE_LABEL,
 )
 
 NOW = "2026-11-26T00:00:00+00:00"
@@ -126,7 +128,9 @@ def test_email_confirmation_is_detected_and_explained():
     assert signup_needs_email_confirmation(None) is False
     message = login_failure_message("Email not confirmed")
     assert "Confirm your email" in message
-    assert "$5 checkout" in message
+    assert PRICE_CENTS == 199
+    assert PRICE_LABEL == "1.99"
+    assert "$1.99 checkout" in message
     assert "No subscription." in message
     assert login_failure_message("Invalid login credentials").startswith("Login failed:")
 

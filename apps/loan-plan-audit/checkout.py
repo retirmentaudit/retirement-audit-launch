@@ -1,4 +1,4 @@
-"""One-time $9 Checkout for Student Loan Plan Picker.
+"""One-time $1.99 Checkout for Student Loan Plan Picker.
 
 These functions do not call Stripe. The app retrieves a Checkout Session and
 passes it here. A paid, matching session is not enough to write `unlocks`:
@@ -17,13 +17,15 @@ from states import residence_gate
 PRODUCT = "loan_plan_audit"
 PRICE_SECRET = "STRIPE_PRICE_ID_LOANAUDIT"
 UNLOCK_TOKEN_SECRET = "UNLOCK_RECORD_TOKEN"
-PRICE_DOLLARS = 9
+PRICE_CENTS = 199
+# Display only. Built from integer cents so the label cannot drift from the recorded fee.
+PRICE_LABEL = f"{PRICE_CENTS // 100}.{PRICE_CENTS % 100:02d}"
 PUBLIC_APP_URL = "https://loanplanaudit.streamlit.app"
 _PLACEHOLDER_APP_URL = "your-streamlit-app-url"
 
 PRICE_SETUP_ERROR = (
     "Setup needed: STRIPE_PRICE_ID_LOANAUDIT is missing. "
-    "Add the Price ID for the existing $9 one-time price (it starts with price_). "
+    f"Add the Price ID for the existing ${PRICE_LABEL} one-time price (it starts with price_). "
     "Student Loan Plan Picker does not create Stripe products or prices."
 )
 
@@ -230,7 +232,7 @@ def fulfillment_decision(
         "stripe_checkout_session_id": session_id,
         "paid_at": now_iso,
         "terms_accepted_at": now_iso,
-        "amount_cents": PRICE_DOLLARS * 100,
+        "amount_cents": PRICE_CENTS,
     }
     customer = _get(session, "customer")
     if isinstance(customer, str) and customer:

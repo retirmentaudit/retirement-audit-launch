@@ -6,7 +6,7 @@ from pathlib import Path
 
 from fees import RULES_DATE
 
-from checkout import PRICE_DOLLARS  # single source of truth
+from checkout import PRICE_LABEL  # single source of truth
 
 HEADLINE = "Dealer Fee Check"
 QUIET_LINE = "Educational information only, not legal or financial advice."
@@ -18,7 +18,7 @@ BULLETS = (
     "Type the line items from any dealer quote, buyer's order, or worksheet. No upload, no login.",
     "Each line is sorted into taxes and government fees, dealer fees, add-ons, and finance-office products.",
     "Doc fees are checked against the state limits we found in 19 states.",
-    f"The full line-by-line report and a ready-to-send message are a one-time ${PRICE_DOLLARS}. No subscription.",
+    f"The full line-by-line report and a ready-to-send message are a one-time ${PRICE_LABEL}. No subscription.",
 )
 
 LANDING_STRIP = (
@@ -43,7 +43,7 @@ RESULTS_DISCLAIMER = (
 
 CHECKOUT_DISCLAIMER = (
     "You're buying access to a software report. We don't negotiate for you, contact any dealer, or guarantee any "
-    f"price, savings, or outcome. One-time charge of ${PRICE_DOLLARS}. No subscription. 7-day refund on request."
+    f"price, savings, or outcome. One-time charge of ${PRICE_LABEL}. No subscription. 7-day refund on request."
 )
 
 SCRIPT_DISCLAIMER = (
@@ -56,8 +56,8 @@ RULES_BANNER = (
 )
 
 CTA = "Check my quote (free)"
-UNLOCK_BUTTON = f"Unlock the full report — ${PRICE_DOLLARS}"
-CHECKOUT_BUTTON = f"Continue to ${PRICE_DOLLARS} checkout"
+UNLOCK_BUTTON = f"Unlock the full report — ${PRICE_LABEL}"
+CHECKOUT_BUTTON = f"Continue to ${PRICE_LABEL} checkout"
 TERMS_CHECKBOX = "I agree to the Terms of Service."
 
 METHOD_PARAGRAPHS = (

@@ -3,6 +3,7 @@
 import pytest
 
 from checkout import (
+    PRICE_CENTS,
     PRICE_SETUP_ERROR,
     PRODUCT,
     PriceNotConfigured,
@@ -46,7 +47,8 @@ def test_product_and_secret_names_are_separate_from_other_apps():
     assert PRODUCT == "dealer_fee_audit"
     assert checkout.PRICE_SECRET == "STRIPE_PRICE_ID_DEALERFEE"
     assert checkout.UNLOCK_TOKEN_SECRET == "DEALERFEE_UNLOCK_RECORD_TOKEN"
-    assert checkout.PRICE_DOLLARS == 7
+    assert checkout.PRICE_CENTS == 199
+    assert checkout.PRICE_LABEL == "1.99"
 
 
 def test_checkout_is_one_time_and_names_the_secret_when_missing():
@@ -71,6 +73,7 @@ def test_fulfillment_writes_an_unlock_row_for_this_product_only():
     assert unlocked["update"]["user_id"] == "user-1"
     assert unlocked["update"]["stripe_checkout_session_id"] == "cs_123"
     assert unlocked["update"]["terms_accepted_at"] == NOW
+    assert unlocked["update"]["amount_cents"] == PRICE_CENTS == 199
     assert "is_paid_user" not in unlocked["update"]
 
     again = fulfillment_decision(_paid(), "user-1", "a@example.com", unlocked["update"], NOW, "price_car")
@@ -100,6 +103,6 @@ def test_price_matches_everywhere():
     import checkout
     import copy_text
 
-    assert copy_text.PRICE_DOLLARS == checkout.PRICE_DOLLARS
-    sql = (Path(__file__).resolve().parents[3] / "supabase" / "migrations" / "20261129_dealer_fee_audit.sql").read_text()
-    assert f"now(), now(), {checkout.PRICE_DOLLARS * 100}" in sql
+    assert copy_text.PRICE_LABEL == checkout.PRICE_LABEL == "1.99"
+    sql = (Path(__file__).resolve().parents[3] / "supabase" / "migrations" / "20261204_reprice_unlock_amounts.sql").read_text()
+    assert f"now(), now(), {checkout.PRICE_CENTS}" in sql

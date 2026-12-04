@@ -47,7 +47,7 @@ def test_disclaimers_match_the_legal_text_and_placeholders_stay():
     assert "November 26, 2026" in RESULTS_DISCLAIMER
     assert "we don't recommend any plan" in RESULTS_DISCLAIMER
     assert CHECKOUT_DISCLAIMER.startswith("You're buying access to a software report.")
-    assert "One-time charge of $9." in CHECKOUT_DISCLAIMER
+    assert "One-time charge of $1.99." in CHECKOUT_DISCLAIMER
     assert "Not affiliated with the U.S. Department of Education." in LANDING_STRIP
     terms = terms_markdown()
     privacy = privacy_markdown()
@@ -128,9 +128,9 @@ def test_conversion_copy_is_plain_and_does_not_promise_an_outcome():
     assert LANDING_HEADLINE == "See the lowest estimated payment after the 2026 changes"
     assert "federal student loans" in WHO_FOR
     assert CTA == "See my free estimate"
-    assert CHECKOUT_BUTTON == "Get the full report for $9"
+    assert CHECKOUT_BUTTON == "Get the full report for $1.99"
     assert "7-day refund" in OFFER_PRICE
-    assert "$9" in OFFER_PRICE
+    assert "$1.99" in OFFER_PRICE
     assert "Social Security number" in PRIVACY_LINE
     assert "Step {step} of 3" not in interface
     assert "CTA" in interface
