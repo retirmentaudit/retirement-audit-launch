@@ -14,6 +14,8 @@ DEMO_EMAIL = "demo@example.com"
 NOTARY_B = "demo-notary-b"
 NOTARY_C = "demo-notary-c"
 NOTARY_D = "demo-notary-d"
+NOTARY_E = "demo-notary-e"
+NOTARY_F = "demo-notary-f"
 
 _PLACEHOLDERS = {
     "SUPABASE_URL": "https://example.supabase.co",
@@ -86,6 +88,8 @@ def _profile(user_id: str, opted_in: bool) -> dict:
         "user_id": user_id,
         "pool_opt_in": opted_in,
         "pool_opt_in_updated_at": None,
+        "terms_accepted_at": "2026-01-01T00:00:00+00:00",
+        "terms_version": "2026-12-draft",
         "created_at": "2026-01-01T00:00:00+00:00",
         "updated_at": "2026-01-01T00:00:00+00:00",
     }
@@ -94,8 +98,9 @@ def _profile(user_id: str, opted_in: bool) -> dict:
 def seed_store(today: date | None = None) -> dict:
     """Fictional companies and notaries. The signed-in demo notary is opted out.
 
-    Northstar clears the publication gates without the demo notary.
-    Birch Lane stays under the gates (two notaries).
+    Northstar clears the publication gates without the demo notary:
+    10 jobs, 5 notaries, 2 jobs each (20%, which is not more than 25%), 9 paid.
+    Birch Lane stays under the gates.
     """
     today = today or date.today()
     north = "northstar closing desk"
@@ -103,12 +108,16 @@ def seed_store(today: date | None = None) -> dict:
     harbor = "harbor desk signings"
     pine = "pine route closings"
     jobs = [
-        _job(NOTARY_B, "Northstar Closing Desk", north, _ago(today, 80), 11000, _ago(today, 60), "seed-n1"),
-        _job(NOTARY_B, "Northstar Closing Desk", north, _ago(today, 100), 12000, _ago(today, 60), "seed-n2"),
-        _job(NOTARY_C, "Northstar Closing Desk", north, _ago(today, 50), 10000, _ago(today, 40), "seed-n3"),
-        _job(NOTARY_C, "Northstar Closing Desk", north, _ago(today, 200), 9000, None, "seed-n4"),
-        _job(NOTARY_D, "Northstar Closing Desk", north, _ago(today, 40), 13000, _ago(today, 15), "seed-n5"),
-        _job(NOTARY_D, "Northstar Closing Desk", north, _ago(today, 30), 14000, _ago(today, 15), "seed-n6"),
+        _job(NOTARY_B, "Northstar Closing Desk", north, _ago(today, 40), 11000, _ago(today, 20), "seed-n1"),
+        _job(NOTARY_B, "Northstar Closing Desk", north, _ago(today, 50), 12000, _ago(today, 20), "seed-n2"),
+        _job(NOTARY_C, "Northstar Closing Desk", north, _ago(today, 30), 10000, _ago(today, 20), "seed-n3"),
+        _job(NOTARY_C, "Northstar Closing Desk", north, _ago(today, 60), 10500, _ago(today, 20), "seed-n4"),
+        _job(NOTARY_D, "Northstar Closing Desk", north, _ago(today, 25), 13000, _ago(today, 10), "seed-n5"),
+        _job(NOTARY_D, "Northstar Closing Desk", north, _ago(today, 45), 13500, _ago(today, 20), "seed-n6"),
+        _job(NOTARY_E, "Northstar Closing Desk", north, _ago(today, 20), 14000, _ago(today, 5), "seed-n7"),
+        _job(NOTARY_E, "Northstar Closing Desk", north, _ago(today, 200), 9000, None, "seed-n8"),
+        _job(NOTARY_F, "Northstar Closing Desk", north, _ago(today, 18), 15000, _ago(today, 8), "seed-n9"),
+        _job(NOTARY_F, "Northstar Closing Desk", north, _ago(today, 28), 15500, _ago(today, 13), "seed-n10"),
         _job(NOTARY_B, "Birch Lane Signings", birch, _ago(today, 10), 8000, _ago(today, 5), "seed-b1"),
         _job(NOTARY_C, "Birch Lane Signings", birch, _ago(today, 15), 8500, None, "seed-b2"),
         _job(DEMO_USER_ID, "Northstar Closing Desk", north, _ago(today, 40), 12500, _ago(today, 21), "seed-me1"),
@@ -122,6 +131,8 @@ def seed_store(today: date | None = None) -> dict:
         _profile(NOTARY_B, True),
         _profile(NOTARY_C, True),
         _profile(NOTARY_D, True),
+        _profile(NOTARY_E, True),
+        _profile(NOTARY_F, True),
     ]
     return {
         "notary_pay_jobs": jobs,

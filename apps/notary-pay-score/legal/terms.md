@@ -1,7 +1,7 @@
-# Terms of Service — Notary Pay Score (DRAFT — attorney review required)
+# Terms of Service — Notary Payment Tracker (working name) (DRAFT — attorney review required)
 Last updated: [DATE] · Operated by [LEGAL ENTITY NAME, LLC] ("we," "us"), [ADDRESS], [CONTACT EMAIL]
 
-**1. Acceptance.** By using Notary Pay Score (the "Service") you agree to these Terms. If you don't agree, don't use the Service. You must be 18 or older and in the United States.
+**1. Acceptance.** By using Notary Payment Tracker (the "Service") you agree to these Terms. If you don't agree, don't use the Service. You must be 18 or older and in the United States. Creating an account requires you to accept these Terms and the Privacy Policy and to confirm that you are 18 or older.
 
 **2. What the Service is — and isn't.** The Service is software that lets a notary keep a private log of signing jobs and, if the notary opts in, contributes those jobs to anonymous combined figures about how many days passed before payment. **It is not legal, financial, credit, or collection advice.** We are not a signing company, signing service, lender, credit reporting agency, law firm, or attorney, and we are not a notary association. **We are not affiliated with, endorsed by, or connected to any signing company or notary association.** We do not assign work, contact a company for you, or decide whether you should accept a job.
 
@@ -11,13 +11,13 @@ Last updated: [DATE] · Operated by [LEGAL ENTITY NAME, LLC] ("we," "us"), [ADDR
 
 **5. Pooling.** Pooling is off until you turn it on. If you turn it on, your jobs may be included in combined figures for the company name you entered. Those figures do not show your name, your email, your fee, or the date of any single job. You may turn pooling off later, and your jobs then leave the figures. Your private log remains until you delete it. We may withhold a figure when the combined entries are too few to publish.
 
-**6. Company responses.** A company may send a request asking us to review a figure. We store the company name, a contact email, and the message for a person to review. **We do not publish the message, and sending a request does not by itself change a figure.** Review steps are described in the app. We do not promise a particular outcome or a particular response time.
+**6. Company responses.** A company may send a request asking us to look at a figure. We store the company name, a contact email, and the message. **We may review it. We do not publish the message, and sending a request does not by itself change a figure.** We do not promise a particular outcome or a particular response time. A closed request is deleted 12 months after it is closed, unless a dispute is still open.
 
 **7. Accounts.** You're responsible for your login and activity under your account. Don't enter a Social Security number, driver's license number, bank account number, or a client's personal information. The Service does not need them.
 
 **8. Price.** This version of the Service is free. A future annual plan may be offered at the price shown in the app (currently a placeholder of about $29.99 per year). **No payment is collected in this version, and the plan cannot be purchased here.** If we later charge for a plan, we will show the price and the terms before you pay. We don't promise any particular payment speed, fee, or outcome from a company.
 
-**9. Acceptable use.** No scraping, reverse engineering, reselling, automated access, unlawful use, or use of the Service to harass or threaten any person or company. Do not attempt to identify a notary from the combined figures.
+**9. Acceptable use.** No scraping, reverse engineering, reselling, automated access, unlawful use, or use of the Service to harass or threaten any person or company. Do not attempt to identify a notary from the combined figures. Do not submit fake entries, duplicate jobs, or jobs that are not your own. Do not create multiple accounts.
 
 **10. Intellectual property.** The Service and its content, other than the facts you enter, belong to us or our licensors.
 

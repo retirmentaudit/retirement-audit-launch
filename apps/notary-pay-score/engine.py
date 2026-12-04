@@ -2,10 +2,14 @@
 
 Public figures are aggregates only. They never include a notary's name, a fee,
 a single job, or an exact date. The same gates are enforced again in SQL.
+
+The stored company key keeps legal suffixes, so "Acme LLC" and "Acme Inc."
+stay separate. Suffix stripping is only for search suggestions.
 """
 
 from __future__ import annotations
 
+import calendar
 import re
 from collections import Counter
 from dataclasses import asdict, dataclass
@@ -16,13 +20,14 @@ from thresholds import (
     DAY_BUCKET,
     MAX_LARGEST_NOTARY_SHARE,
     MIN_DISTINCT_NOTARIES,
+    MIN_PAID_JOBS,
     MIN_POOLED_JOBS,
+    NAME_MAX_LENGTH,
     PCT_BUCKET,
+    POOL_WINDOW_MONTHS,
 )
 
-# Trailing tokens removed so "Acme, LLC" and "ACME Inc." share one key.
-# Multi-word forms are what remains after punctuation is turned into spaces
-# ("L.L.C." -> "l l c"). Keep this list in sync with private.normalize_company_key.
+# Used only by search_name_key. Keep this list in sync with private.search_name_key.
 SUFFIX_TOKENS = (
     "incorporated",
     "corporation",
@@ -40,7 +45,50 @@ SUFFIX_TOKENS = (
 )
 _MULTIWORD_SUFFIXES = (("l", "l", "c"), ("p", "c"))
 
+BLOCKED_NAME_WORDS = (
+    "scam",
+    "scammer",
+    "fraud",
+    "fraudulent",
+    "deadbeat",
+    "thief",
+    "thieves",
+    "crook",
+    "nonpayer",
+    "swindle",
+    "stiffed",
+    "lawsuit",
+    "criminal",
+    "dishonest",
+    "unethical",
+    "beware",
+    "worst",
+    "cheat",
+    "cheated",
+    "stealing",
+    "stole",
+    "ripoff",
+)
+BLOCKED_NAME_PHRASES = (
+    "dead beat",
+    "never pays",
+    "never paid",
+    "never pay",
+    "does not pay",
+    "doesnt pay",
+    "dont pay",
+    "will not pay",
+    "wont pay",
+    "slow pay",
+    "rip off",
+)
+
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_PLAIN_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 &',.\-]*\Z")
+_URL = re.compile(r"(https?://|www\.|\b[a-z0-9-]+\.(com|net|org|io|co|biz)\b)", re.I)
+
+DUPLICATE_JOB_MESSAGE = "That job is already in your log."
+PLAIN_NAME_MESSAGE = "Enter the company name only, without a web address, email, phone number, or a second sentence."
 
 PUBLIC_FIELDS = (
     "company_key",
@@ -52,6 +100,7 @@ PUBLIC_FIELDS = (
     "paid_within_90_pct",
     "unpaid_past_90_pct",
     "sample_bucket",
+    "paid_sample_bucket",
 )
 
 
@@ -66,6 +115,7 @@ class PublicScore:
     paid_within_90_pct: int | None
     unpaid_past_90_pct: int | None
     sample_bucket: str | None
+    paid_sample_bucket: str | None
 
     def as_public_dict(self) -> dict:
         return {field: getattr(self, field) for field in PUBLIC_FIELDS}
@@ -81,11 +131,24 @@ def _as_date(value) -> date | None:
     return date.fromisoformat(str(value)[:10])
 
 
+def months_ago(day: date, months: int) -> date:
+    month_index = day.year * 12 + day.month - 1 - months
+    year, month0 = divmod(month_index, 12)
+    month = month0 + 1
+    last = calendar.monthrange(year, month)[1]
+    return date(year, month, min(day.day, last))
+
+
 def normalize_company_key(name: str | None) -> str:
-    """Lowercase key with punctuation and trailing legal suffixes removed."""
+    """Lowercase key. Punctuation is folded. Legal suffixes stay in the key."""
     text = (name or "").lower().replace("&", " and ")
     text = re.sub(r"[^a-z0-9]+", " ", text)
-    tokens = [part for part in text.split() if part]
+    return " ".join(text.split())
+
+
+def search_name_key(name: str | None) -> str:
+    """Suffix-stripped form used only to suggest a similar name. Not stored."""
+    tokens = normalize_company_key(name).split()
     if len(tokens) > 1 and tokens[0] == "the":
         tokens = tokens[1:]
     changed = True
@@ -104,14 +167,42 @@ def normalize_company_key(name: str | None) -> str:
     return " ".join(tokens)
 
 
+def _folded_name(name: str) -> str:
+    text = name.lower().replace("'", "").replace("’", "")
+    text = re.sub(r"[^a-z0-9]+", " ", text)
+    return " ".join(text.split())
+
+
+def company_name_error(name: str | None) -> str | None:
+    """None when the name is a short plain company name."""
+    cleaned = " ".join((name or "").split())
+    if len(cleaned) < 2 or normalize_company_key(cleaned) == "":
+        return "Enter the company name."
+    if len(cleaned) > NAME_MAX_LENGTH:
+        return f"Use a company name of {NAME_MAX_LENGTH} characters or fewer."
+    if _PLAIN_NAME.fullmatch(cleaned) is None:
+        return PLAIN_NAME_MESSAGE
+    if _URL.search(cleaned) or "@" in cleaned:
+        return PLAIN_NAME_MESSAGE
+    if sum(character.isdigit() for character in cleaned) >= 7:
+        return PLAIN_NAME_MESSAGE
+    if len(re.findall(r"\.\s+\S", cleaned)) > 1:
+        return PLAIN_NAME_MESSAGE
+    folded = _folded_name(cleaned)
+    tokens = set(folded.split())
+    if any(word in tokens for word in BLOCKED_NAME_WORDS):
+        return PLAIN_NAME_MESSAGE
+    if any(phrase in folded for phrase in BLOCKED_NAME_PHRASES):
+        return PLAIN_NAME_MESSAGE
+    return None
+
+
 def round_to_step(value: Decimal, step: int) -> int:
     quotient = (value / Decimal(step)).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
     return int(quotient * step)
 
 
 def sample_bucket(count: int) -> str:
-    if count < 10:
-        return "5-9"
     if count < 25:
         return "10-24"
     if count < 50:
@@ -119,6 +210,14 @@ def sample_bucket(count: int) -> str:
     if count < 100:
         return "50-99"
     return "100+"
+
+
+def paid_count_bucket(count: int) -> str:
+    if count < 5:
+        return "3-4"
+    if count < 10:
+        return "5-9"
+    return sample_bucket(count)
 
 
 def _withheld(company_key: str) -> PublicScore:
@@ -132,16 +231,24 @@ def _withheld(company_key: str) -> PublicScore:
         paid_within_90_pct=None,
         unpaid_past_90_pct=None,
         sample_bucket=None,
+        paid_sample_bucket=None,
     )
 
 
-def pooled_jobs(jobs: list[dict], profiles: list[dict], company_key: str) -> list[dict]:
-    """Jobs whose notary has opted in. Opting out drops them immediately."""
+def _in_window(row: dict, as_of: date) -> bool:
+    job_day = _as_date(row.get("job_date"))
+    return job_day is not None and job_day >= months_ago(as_of, POOL_WINDOW_MONTHS)
+
+
+def pooled_jobs(jobs: list[dict], profiles: list[dict], company_key: str, as_of: date) -> list[dict]:
+    """Opted-in jobs from the last 24 months. Opting out drops them immediately."""
     opted_in = {row["user_id"] for row in profiles if row.get("pool_opt_in")}
     return [
         row
         for row in jobs
-        if row.get("company_key") == company_key and row.get("user_id") in opted_in
+        if row.get("company_key") == company_key
+        and row.get("user_id") in opted_in
+        and _in_window(row, as_of)
     ]
 
 
@@ -149,21 +256,19 @@ def _largest_share_exceeds(counts: list[int], total: int) -> bool:
     if total <= 0:
         return False
     largest = max(counts) if counts else 0
-    # Strictly above 50%. An even split (exactly half) still publishes.
+    # Strictly above 25%. A notary with exactly 25% does not block the figure.
     return (Decimal(largest) / Decimal(total)) > Decimal(str(MAX_LARGEST_NOTARY_SHARE))
 
 
 def score_company(jobs: list[dict], profiles: list[dict], company_key: str, as_of: date) -> PublicScore:
     key = company_key or ""
-    rows = pooled_jobs(jobs, profiles, key)
+    rows = pooled_jobs(jobs, profiles, key, as_of)
     if len(rows) < MIN_POOLED_JOBS:
         return _withheld(key)
     by_user: dict[str, int] = Counter(row["user_id"] for row in rows)
     if len(by_user) < MIN_DISTINCT_NOTARIES or _largest_share_exceeds(list(by_user.values()), len(rows)):
         return _withheld(key)
 
-    names = Counter(row["company_name"] for row in rows)
-    display_name = sorted(names.items(), key=lambda item: (-item[1], item[0]))[0][0]
     paid_days: list[int] = []
     within_30 = within_60 = within_90 = unpaid_past_90 = 0
     for row in rows:
@@ -182,21 +287,23 @@ def score_company(jobs: list[dict], profiles: list[dict], company_key: str, as_o
                 within_90 += 1
         elif (as_of - job_day).days > 90:
             unpaid_past_90 += 1
+    if len(paid_days) < MIN_PAID_JOBS:
+        return _withheld(key)
 
+    names = Counter(row["company_name"] for row in rows)
+    display_name = sorted(names.items(), key=lambda item: (-item[1], item[0]))[0][0]
     total = Decimal(len(rows))
-    average = None
-    if paid_days:
-        average = round_to_step(Decimal(sum(paid_days)) / Decimal(len(paid_days)), DAY_BUCKET)
     return PublicScore(
         company_key=key,
         display_name=display_name,
         enough_data=True,
-        avg_days_to_pay=average,
+        avg_days_to_pay=round_to_step(Decimal(sum(paid_days)) / Decimal(len(paid_days)), DAY_BUCKET),
         paid_within_30_pct=round_to_step(Decimal(within_30 * 100) / total, PCT_BUCKET),
         paid_within_60_pct=round_to_step(Decimal(within_60 * 100) / total, PCT_BUCKET),
         paid_within_90_pct=round_to_step(Decimal(within_90 * 100) / total, PCT_BUCKET),
         unpaid_past_90_pct=round_to_step(Decimal(unpaid_past_90 * 100) / total, PCT_BUCKET),
         sample_bucket=sample_bucket(len(rows)),
+        paid_sample_bucket=paid_count_bucket(len(paid_days)),
     )
 
 
@@ -206,14 +313,10 @@ def passing_companies(jobs: list[dict], profiles: list[dict], as_of: date) -> li
 
 
 def suggest_names(query: str, public_scores: list[PublicScore], own_jobs: list[dict]) -> list[str]:
-    """Existing names a notary can pick.
-
-    Public suggestions are companies that already clear the publication gates.
-    A notary also sees names from their own log. A name only one other person
-    has typed is not suggested.
-    """
-    needle = normalize_company_key(query)
-    if len(needle) < 2 and len((query or "").strip()) < 2:
+    """Existing names a notary can pick. Suffixes are ignored only here."""
+    full = normalize_company_key(query)
+    loose = search_name_key(query)
+    if len(loose) < 2 and len(full) < 2:
         return []
     found: list[str] = []
     seen: set[str] = set()
@@ -221,9 +324,9 @@ def suggest_names(query: str, public_scores: list[PublicScore], own_jobs: list[d
     def add(label: str, key: str):
         if not label or key in seen:
             return
-        if needle and needle not in key and needle not in normalize_company_key(label):
-            return
-        if not needle and (query or "").strip().lower() not in label.lower():
+        hay_full = key
+        hay_loose = search_name_key(label) or search_name_key(key)
+        if loose and loose not in hay_loose and loose not in hay_full and full not in hay_full:
             return
         seen.add(key)
         found.append(label)
@@ -281,13 +384,23 @@ def personal_stats(jobs: list[dict]) -> dict:
     }
 
 
+def duplicate_job(jobs: list[dict], *, user_id: str, company_key: str, job_date: date, fee_cents: int, ignore_id: str | None = None) -> bool:
+    day = job_date.isoformat()
+    for row in jobs:
+        if ignore_id is not None and row.get("id") == ignore_id:
+            continue
+        if row.get("user_id") != user_id or row.get("company_key") != company_key:
+            continue
+        if str(row.get("job_date") or "")[:10] == day and int(row.get("fee_cents") or 0) == int(fee_cents):
+            return True
+    return False
+
+
 def validate_job(*, company_name: str, job_date: date, fee_cents: int, paid_on: date | None, attested: bool, as_of: date) -> list[str]:
     errors = []
-    key = normalize_company_key(company_name)
-    if len((company_name or "").strip()) < 2 or len(key) < 2:
-        errors.append("Enter the company name.")
-    if len((company_name or "").strip()) > 120:
-        errors.append("Company name is too long.")
+    name_error = company_name_error(company_name)
+    if name_error:
+        errors.append(name_error)
     if job_date is None or job_date > as_of:
         errors.append("Job date cannot be in the future.")
     if fee_cents < 0 or fee_cents > 5_000_000:
@@ -303,10 +416,11 @@ def validate_job(*, company_name: str, job_date: date, fee_cents: int, paid_on: 
 
 
 def job_row(*, user_id: str, company_name: str, job_date: date, fee_cents: int, paid_on: date | None, attested: bool, now_iso: str, job_id: str | None = None) -> dict:
+    cleaned = " ".join((company_name or "").split())
     row = {
         "user_id": user_id,
-        "company_name": " ".join((company_name or "").split()),
-        "company_key": normalize_company_key(company_name),
+        "company_name": cleaned,
+        "company_key": normalize_company_key(cleaned),
         "job_date": job_date.isoformat(),
         "fee_cents": int(fee_cents),
         "paid_on": paid_on.isoformat() if paid_on else None,
@@ -320,11 +434,13 @@ def job_row(*, user_id: str, company_name: str, job_date: date, fee_cents: int, 
     return row
 
 
-def new_profile(user_id: str, now_iso: str) -> dict:
+def new_profile(user_id: str, now_iso: str, terms_accepted_at: str, terms_version: str) -> dict:
     return {
         "user_id": user_id,
         "pool_opt_in": False,
         "pool_opt_in_updated_at": None,
+        "terms_accepted_at": terms_accepted_at,
+        "terms_version": terms_version,
         "created_at": now_iso,
         "updated_at": now_iso,
     }
@@ -332,10 +448,9 @@ def new_profile(user_id: str, now_iso: str) -> dict:
 
 def validate_response(*, company_name: str, contact_email: str, message: str) -> list[str]:
     errors = []
-    if len((company_name or "").strip()) < 2 or len(normalize_company_key(company_name)) < 2:
-        errors.append("Enter the company name.")
-    if len((company_name or "").strip()) > 120:
-        errors.append("Company name is too long.")
+    name_error = company_name_error(company_name)
+    if name_error:
+        errors.append(name_error)
     if not _EMAIL.match((contact_email or "").strip()):
         errors.append("Enter a contact email.")
     text = (message or "").strip()
@@ -347,13 +462,16 @@ def validate_response(*, company_name: str, contact_email: str, message: str) ->
 
 
 def response_row(*, company_name: str, contact_email: str, message: str, submitted_by: str | None, now_iso: str) -> dict:
-    """Stored for admin review. Status is never anything but pending_review here."""
+    """Stored so we may review it. Status is never anything but pending_review here."""
+    cleaned = " ".join(company_name.split())
     return {
-        "company_name": " ".join(company_name.split()),
-        "company_key": normalize_company_key(company_name),
+        "company_name": cleaned,
+        "company_key": normalize_company_key(cleaned),
         "contact_email": contact_email.strip(),
         "message": message.strip(),
         "status": "pending_review",
+        "dispute_open": False,
+        "closed_at": None,
         "submitted_by": submitted_by,
         "created_at": now_iso,
     }
@@ -374,4 +492,4 @@ def public_dict_keys() -> tuple[str, ...]:
 
 
 def score_field_names() -> set[str]:
-    return set(asdict(PublicScore("", None, False, None, None, None, None, None, None)))
+    return set(asdict(_withheld("")))

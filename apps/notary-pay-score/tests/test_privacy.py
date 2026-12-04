@@ -50,14 +50,18 @@ FORBIDDEN = (
 
 
 def _source_text() -> str:
-    chunks = []
-    for path in list(APP.rglob("*")) + [ROOT / "supabase" / "migrations" / "20261203_notary_pay_score.sql"]:
-        if not path.is_file() or "tests" in path.parts:
-            continue
-        if path.suffix not in {".py", ".md", ".sql"}:
-            continue
-        chunks.append(path.read_text(encoding="utf-8"))
-    return "\n".join(chunks).lower()
+    """User-facing copy only. The name blocklist lives in engine.py and the migration."""
+    paths = [
+        APP / "copy_text.py",
+        APP / "interface.py",
+        APP / "app.py",
+        APP / "README.md",
+        APP / "ADMIN_REVIEW.md",
+        APP / "legal" / "terms.md",
+        APP / "legal" / "privacy.md",
+        ROOT / "README.md",
+    ]
+    return "\n".join(path.read_text(encoding="utf-8") for path in paths).lower()
 
 
 def test_user_facing_copy_has_no_accusations():
@@ -136,7 +140,8 @@ def test_response_page_says_messages_are_not_published_and_documents_review():
     response = INTERFACE[INTERFACE.index("def _response"):INTERFACE.index("def _method")]
     assert "not posted" in response.lower() or "not shown" in response.lower() or "It is not posted" in response
     assert "pending review" in response.lower()
-    assert "ADMIN_REVIEW.md" in response
+    assert "ADMIN_REVIEW.md" not in response
+    assert "we may review" in response.lower()
     admin = (APP / "ADMIN_REVIEW.md").read_text(encoding="utf-8").lower()
     assert "not publish" in admin or "does not publish" in admin
     assert "pending_review" in admin

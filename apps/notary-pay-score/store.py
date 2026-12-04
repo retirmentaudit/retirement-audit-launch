@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import date
 
 from engine import (
+    DUPLICATE_JOB_MESSAGE,
     new_profile,
     passing_companies,
     response_row,
@@ -29,29 +30,43 @@ def list_my_jobs(supabase, user_id: str) -> list[dict]:
     return rows
 
 
-def get_my_profile(supabase, user_id: str, now_iso: str) -> dict:
+def get_my_profile(supabase, user_id: str, now_iso: str, terms_accepted_at: str | None = None, terms_version: str | None = None) -> dict:
     result = supabase.table("notary_pay_profiles").select("*").eq("user_id", user_id).execute()
     rows = _data(result)
     if rows:
         return rows[0]
-    created = new_profile(user_id, now_iso)
+    if not terms_accepted_at or not terms_version:
+        raise ValueError("Accept the Terms and Privacy Policy to create your account.")
+    created = new_profile(user_id, now_iso, terms_accepted_at, terms_version)
     supabase.table("notary_pay_profiles").insert(created).execute()
     return created
 
 
+def _duplicate_error(exc: Exception) -> bool:
+    text = str(exc).lower()
+    return "23505" in text or "duplicate" in text or "unique" in text
+
+
 def save_job(supabase, row: dict) -> dict:
-    if row.get("id"):
-        job_id = row["id"]
-        user_id = row["user_id"]
-        payload = {key: value for key, value in row.items() if key != "id"}
-        result = (
-            supabase.table("notary_pay_jobs").update(payload).eq("id", job_id).eq("user_id", user_id).execute()
-        )
+    try:
+        if row.get("id"):
+            job_id = row["id"]
+            user_id = row["user_id"]
+            payload = {key: value for key, value in row.items() if key != "id"}
+            result = (
+                supabase.table("notary_pay_jobs").update(payload).eq("id", job_id).eq("user_id", user_id).execute()
+            )
+            saved = _data(result)
+            return saved[0] if saved else row
+        result = supabase.table("notary_pay_jobs").insert(row).execute()
         saved = _data(result)
         return saved[0] if saved else row
-    result = supabase.table("notary_pay_jobs").insert(row).execute()
-    saved = _data(result)
-    return saved[0] if saved else row
+    except ValueError:
+        raise
+    except Exception as exc:
+        if _duplicate_error(exc):
+            raise ValueError(DUPLICATE_JOB_MESSAGE) from exc
+        raise
 
 
 def delete_job(supabase, user_id: str, job_id: str) -> None:

@@ -2,9 +2,8 @@
 
 THEME_CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap');
 html, body, [class*="css"] {
-  font-family: Inter, "Segoe UI", sans-serif;
+  font-family: "Segoe UI", "Helvetica Neue", sans-serif;
 }
 .stApp {
   background: #F6F5F2;
@@ -41,7 +40,7 @@ label, .stRadio label, .stCheckbox label {
 }
 .hero h1, .hero p, .hero li { color: #F6F5F2 !important; -webkit-text-fill-color: #F6F5F2 !important; }
 .hero h1 {
-  font-family: "Space Grotesk", Inter, sans-serif;
+  font-family: "Segoe UI", "Helvetica Neue", sans-serif;
   font-size: 3.1rem;
   line-height: 1.02;
   margin: 0 0 8px 0;
@@ -79,7 +78,7 @@ label, .stRadio label, .stCheckbox label {
   margin-bottom: 12px;
 }
 .big {
-  font-family: "Space Grotesk", Inter, sans-serif;
+  font-family: "Segoe UI", "Helvetica Neue", sans-serif;
   font-size: 2.2rem;
   font-weight: 700;
   color: #1C2430;
@@ -149,6 +148,13 @@ div[data-testid="stAlert"] * { color: #1C2430 !important; -webkit-text-fill-colo
 [data-testid="stSidebar"] p {
   color: #F6F5F2 !important;
   -webkit-text-fill-color: #F6F5F2 !important;
+}
+[data-testid="stSidebar"] div.stButton > button,
+[data-testid="stSidebar"] div.stButton > button * {
+  background: transparent !important;
+  color: #F6F5F2 !important;
+  -webkit-text-fill-color: #F6F5F2 !important;
+  border: 1px solid #F6F5F2 !important;
 }
 </style>
 """

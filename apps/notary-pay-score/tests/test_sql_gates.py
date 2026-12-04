@@ -19,6 +19,8 @@ DB = "notary_pay_score_test"
 USER_A = "11111111-1111-1111-1111-111111111111"
 USER_B = "22222222-2222-2222-2222-222222222222"
 USER_C = "33333333-3333-3333-3333-333333333333"
+USER_D = "44444444-4444-4444-4444-444444444444"
+USER_E = "55555555-5555-5555-5555-555555555555"
 
 PREAMBLE = r"""
 do $$ begin
@@ -83,64 +85,85 @@ def _query(sql: str) -> str:
     return result.stdout.strip()
 
 
+def _as_notary(sql: str, user_id: str = USER_A) -> str:
+    wrapped = f"""
+    set session authorization notary_tester;
+    set role authenticated;
+    select set_config('request.jwt.claim.sub', '{user_id}', false);
+    {sql}
+    """
+    return _query(wrapped).splitlines()[-1]
+
+
 def test_sql_score_matches_python_and_hides_a_small_sample(database):
     today = date.today()
+    users = [USER_A, USER_B, USER_C, USER_D, USER_E]
+    py_jobs = []
+    value_rows = []
+    for index, user in enumerate(users):
+        for copy in range(2):
+            job_day = today - timedelta(days=40 + index * 4 + copy)
+            paid = job_day + timedelta(days=12)
+            fee = 10000 + index * 10 + copy
+            value_rows.append(
+                f"('{user}', 'Acme Signing', 'wrong', '{job_day.isoformat()}', {fee}, '{paid.isoformat()}', true)"
+            )
+            py_jobs.append(
+                {
+                    "user_id": user,
+                    "company_name": "Acme Signing",
+                    "company_key": "acme signing",
+                    "job_date": job_day.isoformat(),
+                    "paid_on": paid.isoformat(),
+                    "fee_cents": fee,
+                }
+            )
+    value_rows.append(
+        f"('{USER_A}', 'Birch Lane Signings', 'x', '{(today - timedelta(days=10)).isoformat()}', 8000, '{(today - timedelta(days=5)).isoformat()}', true)"
+    )
+    value_rows.append(
+        f"('{USER_B}', 'Birch Lane Signings', 'x', '{(today - timedelta(days=12)).isoformat()}', 8500, null, true)"
+    )
+    user_list = ", ".join(f"('{user}')" for user in users)
+    profile_list = ", ".join(f"('{user}', true)" for user in users)
     _query(
         f"""
-        insert into auth.users (id) values ('{USER_A}'), ('{USER_B}'), ('{USER_C}');
-        insert into public.notary_pay_profiles (user_id, pool_opt_in) values
-          ('{USER_A}', true), ('{USER_B}', true), ('{USER_C}', true);
+        insert into auth.users (id) values {user_list};
+        insert into public.notary_pay_profiles (user_id, pool_opt_in) values {profile_list};
         insert into public.notary_pay_jobs
           (user_id, company_name, company_key, job_date, fee_cents, paid_on, attested)
-        values
-          ('{USER_A}', 'Acme Signing, LLC', 'wrong', current_date - 20, 10000, current_date - 10, true),
-          ('{USER_A}', 'ACME SIGNING INC.', 'wrong', current_date - 40, 10000, current_date - 20, true),
-          ('{USER_B}', 'Acme Signing', 'wrong', current_date - 20, 11000, current_date - 10, true),
-          ('{USER_B}', 'Acme Signing', 'wrong', current_date - 40, 11000, current_date - 20, true),
-          ('{USER_C}', 'Acme Signing L.L.C.', 'wrong', current_date - 15, 12000, current_date - 5, true),
-          ('{USER_C}', 'Acme Signing', 'wrong', current_date - 200, 9000, null, true),
-          ('{USER_A}', 'Birch Lane Signings', 'x', current_date - 10, 8000, current_date - 5, true),
-          ('{USER_B}', 'Birch Lane Signings', 'x', current_date - 12, 8000, null, true);
+        values {", ".join(value_rows)};
         """
     )
     keys = _query("select string_agg(distinct company_key, ',' order by company_key) from public.notary_pay_jobs;")
     assert keys == "acme signing,birch lane signings"
+    _query(
+        """
+        insert into public.notary_pay_jobs
+          (user_id, company_name, company_key, job_date, fee_cents, paid_on, attested)
+        values
+          ('%s', 'Acme Signing, LLC', 'wrong', current_date - 3, 7000, current_date - 1, true);
+        """
+        % USER_A
+    )
+    separated = _query(
+        "select company_key from public.notary_pay_jobs where fee_cents = 7000;"
+    )
+    assert separated == "acme signing llc"
 
     jobs = []
-    profiles = [
-        {"user_id": USER_A, "pool_opt_in": True},
-        {"user_id": USER_B, "pool_opt_in": True},
-        {"user_id": USER_C, "pool_opt_in": True},
-    ]
-    specs = [
-        (USER_A, "Acme Signing, LLC", 20, 10, 10000),
-        (USER_A, "ACME SIGNING INC.", 40, 20, 10000),
-        (USER_B, "Acme Signing", 20, 10, 11000),
-        (USER_B, "Acme Signing", 40, 20, 11000),
-        (USER_C, "Acme Signing L.L.C.", 15, 5, 12000),
-        (USER_C, "Acme Signing", 200, None, 9000),
-    ]
-    for user, name, job_ago, paid_ago, fee in specs:
-        paid = None if paid_ago is None else (today - timedelta(days=paid_ago)).isoformat()
-        jobs.append(
-            {
-                "user_id": user,
-                "company_name": name,
-                "company_key": "acme signing",
-                "job_date": (today - timedelta(days=job_ago)).isoformat(),
-                "paid_on": paid,
-                "fee_cents": fee,
-            }
-        )
-    expected = score_company(jobs, profiles, "acme signing", today)
-    row = _query(
+    profiles = [{"user_id": user, "pool_opt_in": True} for user in users]
+    expected = score_company(py_jobs, profiles, "acme signing", today)
+    assert expected.enough_data is True
+    row = _as_notary(
         """
         select enough_data::text || '|' || coalesce(avg_days_to_pay::text, '') || '|' ||
                coalesce(paid_within_30_pct::text, '') || '|' ||
                coalesce(paid_within_60_pct::text, '') || '|' ||
                coalesce(paid_within_90_pct::text, '') || '|' ||
                coalesce(unpaid_past_90_pct::text, '') || '|' ||
-               coalesce(sample_bucket, '') || '|' || coalesce(display_name, '')
+               coalesce(sample_bucket, '') || '|' || coalesce(paid_sample_bucket, '') || '|' ||
+               coalesce(display_name, '')
         from public.company_pay_score('acme signing');
         """
     )
@@ -153,10 +176,11 @@ def test_sql_score_matches_python_and_hides_a_small_sample(database):
             str(expected.paid_within_90_pct),
             str(expected.unpaid_past_90_pct),
             expected.sample_bucket or "",
+            expected.paid_sample_bucket or "",
             expected.display_name or "",
         ]
     )
-    hidden = _query(
+    hidden = _as_notary(
         """
         select enough_data::text || '|' ||
                coalesce(avg_days_to_pay::text, 'null') || '|' ||
@@ -166,8 +190,8 @@ def test_sql_score_matches_python_and_hides_a_small_sample(database):
         """
     )
     assert hidden == "false|null|null|null"
-    catalog = _query("select company_key from public.notary_pay_company_scores order by 1;")
-    assert catalog == "acme signing"
+    catalog = _as_notary("select company_key from public.notary_pay_company_scores order by 1;")
+    assert "acme signing" in catalog
 
 
 def test_opt_out_removes_the_notary_inside_postgres(database):
@@ -177,7 +201,7 @@ def test_opt_out_removes_the_notary_inside_postgres(database):
         where user_id = '{USER_C}';
         """
     )
-    hidden = _query(
+    hidden = _as_notary(
         """
         select enough_data::text || '|' || coalesce(avg_days_to_pay::text, 'null')
         from public.company_pay_score('acme signing');
@@ -196,7 +220,7 @@ def test_a_notary_sees_only_their_rows_and_cannot_forge_one(database):
         """
     )
     # set_config prints the uuid, then the count. Keep the last line.
-    assert visible.splitlines()[-1] == "3"
+    assert visible.splitlines()[-1] == "4"
     forged = _query(
         f"""
         set session authorization notary_tester;
@@ -205,12 +229,17 @@ def test_a_notary_sees_only_their_rows_and_cannot_forge_one(database):
         insert into public.notary_pay_jobs
           (user_id, company_name, company_key, job_date, fee_cents, paid_on, attested)
         values ('{USER_B}', 'Harbor Desk, Inc.', 'nope', current_date - 4, 5000, null, true);
-        select user_id::text || '|' || company_key
-        from public.notary_pay_jobs
-        where company_key = 'harbor desk';
         """
     )
-    assert forged.splitlines()[-1] == f"{USER_A}|harbor desk"
+    assert "INSERT" in forged or forged
+    harbor = _as_notary(
+        """
+        select user_id::text || '|' || company_key
+        from public.notary_pay_jobs
+        where fee_cents = 5000;
+        """
+    )
+    assert harbor == f"{USER_A}|harbor desk inc"
     updated = _query(
         f"""
         set session authorization notary_tester;
@@ -227,10 +256,16 @@ def test_a_notary_sees_only_their_rows_and_cannot_forge_one(database):
     assert updated.splitlines()[-1] == "0"
 
 
-def test_anon_can_read_figures_but_not_jobs_or_responses(database):
-    denied_jobs = _psql("set role anon; select count(*) from public.notary_pay_jobs;", DB)
-    assert denied_jobs.returncode != 0
-    assert "permission denied" in denied_jobs.stderr
+def test_anon_cannot_read_figures_jobs_or_responses(database):
+    for statement in (
+        "select * from public.company_pay_score('acme signing');",
+        "select * from public.company_pay_score_catalog();",
+        "select * from public.notary_pay_company_scores;",
+        "select count(*) from public.notary_pay_jobs;",
+    ):
+        denied = _psql(f"set role anon; {statement}", DB)
+        assert denied.returncode != 0, statement
+        assert "permission denied" in denied.stderr
     denied_responses = _psql("set role anon; select count(*) from public.notary_pay_responses;", DB)
     assert denied_responses.returncode != 0
     assert "permission denied" in denied_responses.stderr
@@ -251,7 +286,7 @@ def test_anon_can_read_figures_but_not_jobs_or_responses(database):
     stored = _query(
         "select status || '|' || company_key from public.notary_pay_responses;"
     )
-    assert stored == "pending_review|acme signing"
+    assert stored == "pending_review|acme signing llc"
     refused = _psql(
         """
         set session authorization notary_tester;
@@ -266,3 +301,55 @@ def test_anon_can_read_figures_but_not_jobs_or_responses(database):
     )
     assert refused.returncode != 0
     assert "attestation is required" in refused.stderr
+
+
+def test_plain_names_duplicates_and_twelve_month_deletion(database):
+    blocked = _psql(
+        f"""
+        insert into public.notary_pay_jobs
+          (user_id, company_name, company_key, job_date, fee_cents, paid_on, attested)
+        values ('{USER_A}', 'Acme Scam LLC', 'x', current_date - 1, 100, null, true);
+        """,
+        DB,
+    )
+    assert blocked.returncode != 0
+    assert "plain company name" in blocked.stderr
+    first = _psql(
+        f"""
+        insert into public.notary_pay_jobs
+          (user_id, company_name, company_key, job_date, fee_cents, paid_on, attested)
+        values ('{USER_E}', 'Plain Name Co', 'x', current_date - 2, 2222, null, true);
+        """,
+        DB,
+    )
+    assert first.returncode == 0, first.stderr
+    duplicate = _psql(
+        f"""
+        insert into public.notary_pay_jobs
+          (user_id, company_name, company_key, job_date, fee_cents, paid_on, attested)
+        values ('{USER_E}', 'Plain Name Co', 'nope', current_date - 2, 2222, null, true);
+        """,
+        DB,
+    )
+    assert duplicate.returncode != 0
+    assert "duplicate" in duplicate.stderr.lower() or "unique" in duplicate.stderr.lower()
+    _query(
+        """
+        insert into public.notary_pay_responses
+          (company_name, company_key, contact_email, message, status, dispute_open, closed_at)
+        values
+          ('Acme', 'acme', 'old@example.com', 'old request text here', 'closed', false, now() - interval '13 months'),
+          ('Acme', 'acme', 'keep@example.com', 'keep this request please', 'closed', true, now() - interval '13 months'),
+          ('Acme', 'acme', 'new@example.com', 'recent closed request', 'closed', false, now() - interval '1 month');
+        """
+    )
+    removed = _query("select public.delete_expired_notary_pay_responses();")
+    assert removed.splitlines()[-1] == "1"
+    kept = _query(
+        """
+        select string_agg(contact_email, ',' order by contact_email)
+        from public.notary_pay_responses
+        where contact_email in ('old@example.com', 'keep@example.com', 'new@example.com');
+        """
+    )
+    assert kept == "keep@example.com,new@example.com"

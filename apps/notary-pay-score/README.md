@@ -1,17 +1,17 @@
-# Notary Pay Score
+# Notary Payment Tracker (working name)
 
 Streamlit entrypoint: `apps/notary-pay-score/app.py`. A free log for loan-signing notaries, plus anonymous figures for how long a company takes to pay. The migration in this repo is not applied by this change. Nothing here is deployed.
 
-The visible name is a working title. Candidate brands are listed on the pull request. This folder stays `apps/notary-pay-score`.
+The visible name is a working title. The folder stays `apps/notary-pay-score`. "Pay Score" is not used: PAYSCORE is a registered trademark (Reg. 7430138).
 
 ## What a notary can do
 
 - Sign in with email and password (Supabase Auth, the same pattern as the other apps in this repo).
 - Add, edit, and delete signing jobs: company, job date, fee, and the date paid. There is no comment, review, or rating field.
 - See their own outstanding fees and their own average days to payment for each company.
-- Look up a company. The page shows a figure only when the pooled sample clears the gates below. Otherwise it says **Not enough data yet**.
+- Look up a company after signing in. The page shows a figure only when the pooled sample clears the gates below. Otherwise it says **Not enough data yet**.
 - Turn pooling on. It is off until they do. Turning it off removes their jobs from the figures and leaves the private log in place.
-- A company can submit a correction request. The message is stored for a person to review. It is not posted on the lookup. The steps are in [ADMIN_REVIEW.md](ADMIN_REVIEW.md).
+- A company can submit a correction request. We may review it. It is not posted on the lookup. Operator steps are in [ADMIN_REVIEW.md](ADMIN_REVIEW.md), which is not linked from the public page.
 
 Each saved job requires the attestation: "I attest that this entry is accurate and from my own signing job."
 
@@ -19,10 +19,10 @@ Each saved job requires the attestation: "I attest that this entry is accurate a
 
 Only these computed figures, and only together:
 
-- Reported average days to payment (paid jobs only), rounded to the nearest 5 days
-- Share of pooled jobs paid within 30, 60, and 90 days, each rounded to the nearest 5 percentage points
+- Average days to payment (paid jobs only), rounded to the nearest 5 days, with the paid count as a range
+- Share of pooled jobs paid within 30, 60, and 90 days, each rounded to the nearest 5 percentage points. Recent unpaid jobs are in the denominator, so they pull these percentages down.
 - Share still unpaid after 90 days, rounded the same way
-- A sample range such as `5-9`, not an exact count
+- A sample range such as `10-24`, not an exact count
 
 No notary name, email, fee, single job, or exact date is returned. A company name that only one notary has typed is not suggested to anyone else. Suggestions are published companies plus the signed-in notary's own names.
 
@@ -30,13 +30,14 @@ Gates, also enforced in `public.company_pay_score`:
 
 | Gate | Value |
 | --- | --- |
-| Minimum pooled jobs | 5 |
-| Minimum distinct notaries | 3 |
-| One notary's share | withheld when it is more than half the jobs |
+| Minimum pooled jobs | 10, from the last 24 months |
+| Minimum distinct notaries | 5 |
+| Minimum paid jobs | 3, or the figure stays hidden |
+| One notary's share | withheld when one notary is more than 25% |
 
 The constants live in `thresholds.py`. The migration repeats them. `tests/test_migration.py` fails if they drift.
 
-Company names are matched without regard to capital letters, punctuation, or a trailing legal ending such as LLC or Inc. `Acme Signing, LLC` and `ACME SIGNING INC.` are one company.
+Company names are matched without regard to capital letters or punctuation. A trailing LLC or Inc. stays in the stored key, so `Acme Signing, LLC` and `ACME SIGNING INC.` are not the same company. Search suggestions may still offer a similar name with the ending ignored. Names are limited to 60 characters and plain company-name characters. The same notary cannot log the same company, date, and fee twice.
 
 ## Price
 
@@ -79,4 +80,4 @@ Sample companies are fictional. The signed-in demo notary is opted out, so their
 
 ## Before this is used for real
 
-The terms and privacy policy are drafts. `[LEGAL ENTITY NAME, LLC]`, `[ADDRESS]`, `[CONTACT EMAIL]`, `[DATE]`, `[STATE]`, and `[EMAIL]` are placeholders, same as the other apps. A lawyer has to fill them in. Open questions for that review are listed on the pull request.
+The terms and privacy policy are drafts. These placeholders are still open for Jacob: `[LEGAL ENTITY NAME, LLC]`, `[ADDRESS]`, `[CONTACT EMAIL]`, `[DATE]`, `[STATE]`, `[EMAIL]`, and `[AAA/JAMS]`.

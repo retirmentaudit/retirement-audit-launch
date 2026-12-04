@@ -1,4 +1,4 @@
-"""Screens for Notary Pay Score. Numbers on the lookup come from store.public_score."""
+"""Screens for Notary Payment Tracker. Numbers on the lookup come from store.public_score."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from billing import plan_offer
 from copy_text import (
     ALT_TAGLINE,
     ATTESTATION,
+    AVERAGE_LABEL,
     BULLETS,
     HEADLINE,
     LANDING_STRIP,
@@ -24,12 +25,24 @@ from copy_text import (
     QUIET_LINE,
     RESPONSE_SAVED,
     SHORT_DISCLAIMER,
+    SIGNUP_CHECKBOX,
     TAGLINE,
+    TERMS_VERSION,
     privacy_markdown,
     terms_markdown,
 )
 from demo import DEMO_EMAIL, DEMO_USER_ID, query_param
-from engine import dollars_to_cents, format_money, job_row, normalize_company_key, personal_stats, validate_job
+from engine import (
+    DUPLICATE_JOB_MESSAGE,
+    dollars_to_cents,
+    duplicate_job,
+    format_money,
+    job_row,
+    normalize_company_key,
+    personal_stats,
+    validate_job,
+)
+from throttle import RESPONSE_LIMIT, RESPONSE_WINDOW_SECONDS, SIGNUP_LIMIT, SIGNUP_WINDOW_SECONDS, allow
 from store import (
     company_suggestions,
     delete_job,
@@ -80,6 +93,24 @@ def _now() -> str:
 
 def _today() -> date:
     return date.today()
+
+
+def _throttle_bucket(action: str) -> str:
+    session = "app"
+    try:
+        from streamlit.runtime.scriptrunner import get_script_run_ctx
+
+        ctx = get_script_run_ctx()
+        if ctx is not None and ctx.session_id:
+            session = ctx.session_id
+    except Exception:
+        pass
+    ip = "none"
+    try:
+        ip = st.context.ip_address or "none"
+    except Exception:
+        pass
+    return f"{action}:{session}:{ip}"
 
 
 def _go(page: str):
@@ -204,16 +235,25 @@ def render_auth(ctx: Ctx, prefix: str):
     with signup_tab:
         email = st.text_input("Email", key=f"{prefix}_signup_email")
         password = st.text_input("Password", type="password", key=f"{prefix}_signup_password")
+        accepted = st.checkbox(SIGNUP_CHECKBOX, key=f"{prefix}_signup_terms")
         if st.button("Create account", key=f"{prefix}_signup_button"):
             if not email or not password:
                 st.error("Enter both email and password.")
+            elif not accepted:
+                st.error("Accept the Terms and Privacy Policy and confirm you are 18 or older.")
+            elif not allow(_throttle_bucket("signup"), SIGNUP_LIMIT, SIGNUP_WINDOW_SECONDS):
+                st.error("Too many account attempts. Wait and try again.")
             else:
                 response, error = _sign_up(ctx, email.strip(), password)
                 if error:
                     st.error(f"Sign up failed: {error}")
                 elif _auth_user(response) is not None and not _auth_session(response):
+                    st.session_state.terms_accepted_at = _now()
+                    st.session_state.terms_version = TERMS_VERSION
                     st.info("Check your email and confirm the account, then log in.")
                 else:
+                    st.session_state.terms_accepted_at = _now()
+                    st.session_state.terms_version = TERMS_VERSION
                     _complete_login(response)
 
 
@@ -333,7 +373,13 @@ def _my_jobs(ctx: Ctx):
         return
     user_id = st.session_state.user_id
     try:
-        get_my_profile(ctx.supabase, user_id, _now())
+        get_my_profile(
+            ctx.supabase,
+            user_id,
+            _now(),
+            st.session_state.get("terms_accepted_at"),
+            st.session_state.get("terms_version"),
+        )
         jobs = list_my_jobs(ctx.supabase, user_id)
     except Exception as exc:
         st.error(f"Could not load your jobs: {exc}")
@@ -396,10 +442,12 @@ def _names_for(ctx: Ctx, query: str) -> list[str]:
 
 def _add_job(ctx: Ctx, user_id: str, jobs: list[dict]):
     st.markdown("### Add a job")
-    st.caption("Match is by name with case, punctuation, and LLC or Inc. endings ignored. There is no comment field.")
+    st.caption(
+        "Capital letters and punctuation are ignored. LLC and Inc. stay part of the name. There is no comment field."
+    )
     if st.session_state.pop("_reset_new_attested", False):
         st.session_state.new_attested = False
-    company = st.text_input("Company", key="new_company")
+    company = st.text_input("Company", key="new_company", max_chars=60)
     suggestions = _names_for(ctx, company or "")
     picked = "(none)"
     if suggestions:
@@ -424,6 +472,15 @@ def _add_job(ctx: Ctx, user_id: str, jobs: list[dict]):
             for error in errors:
                 st.error(error)
             return
+        if duplicate_job(
+            jobs,
+            user_id=user_id,
+            company_key=normalize_company_key(chosen),
+            job_date=job_date,
+            fee_cents=dollars_to_cents(fee),
+        ):
+            st.error(DUPLICATE_JOB_MESSAGE)
+            return
         try:
             save_job(
                 ctx.supabase,
@@ -437,6 +494,8 @@ def _add_job(ctx: Ctx, user_id: str, jobs: list[dict]):
                     now_iso=_now(),
                 ),
             )
+        except ValueError as exc:
+            st.error(str(exc))
         except Exception as exc:
             st.error(f"Could not save the job: {exc}")
             return
@@ -461,7 +520,7 @@ def _edit_job(ctx: Ctx, user_id: str, jobs: list[dict]):
         st.session_state.edit_paid_on = date.fromisoformat(str(job["paid_on"])[:10]) if job.get("paid_on") else _today()
         st.session_state.edit_attested = False
         st.session_state.edit_loaded = job.get("id")
-    company = st.text_input("Company", key="edit_company")
+    company = st.text_input("Company", key="edit_company", max_chars=60)
     job_date = st.date_input("Job date", key="edit_job_date")
     fee = st.number_input("Fee ($)", min_value=0.0, max_value=50000.0, step=5.0, key="edit_fee")
     paid = st.checkbox("This job has been paid", key="edit_paid")
@@ -481,6 +540,15 @@ def _edit_job(ctx: Ctx, user_id: str, jobs: list[dict]):
         if errors:
             for error in errors:
                 st.error(error)
+        elif duplicate_job(
+            jobs,
+            user_id=user_id,
+            company_key=normalize_company_key(company),
+            job_date=job_date,
+            fee_cents=dollars_to_cents(fee),
+            ignore_id=job.get("id"),
+        ):
+            st.error(DUPLICATE_JOB_MESSAGE)
         else:
             try:
                 save_job(
@@ -496,6 +564,8 @@ def _edit_job(ctx: Ctx, user_id: str, jobs: list[dict]):
                         job_id=job.get("id"),
                     ),
                 )
+            except ValueError as exc:
+                st.error(str(exc))
             except Exception as exc:
                 st.error(f"Could not update the job: {exc}")
             else:
@@ -515,7 +585,12 @@ def _edit_job(ctx: Ctx, user_id: str, jobs: list[dict]):
 
 def _lookup(ctx: Ctx):
     st.markdown("## Look up a company")
-    st.caption("Search before you accept an offer. Figures appear only when the pooled sample is large enough.")
+    st.caption("Search before you accept an offer. Sign in to see figures. They appear only when the pooled sample is large enough.")
+    if not st.session_state.get("user_logged_in"):
+        st.info("Log in to look up a company.")
+        render_auth(ctx, "lookup")
+        _lookup_disclaimer()
+        return
     picked = st.session_state.pop("_lookup_pick", None)
     if picked:
         st.session_state.lookup_query = picked
@@ -561,14 +636,18 @@ def _render_score(typed: str, score: dict):
     st.subheader(score.get("display_name") or typed.strip())
     c1, c2, c3 = st.columns(3)
     average = score.get("avg_days_to_pay")
-    c1.metric("Reported average days to payment", "—" if average is None else str(average))
-    c2.metric("Paid within 30 days", f"{score.get('paid_within_30_pct')}%")
-    c3.metric("Paid within 60 days", f"{score.get('paid_within_60_pct')}%")
+    c1.metric(AVERAGE_LABEL, "—" if average is None else str(average))
+    c2.metric("Paid jobs in this average", score.get("paid_sample_bucket") or "—")
+    c3.metric("Paid within 30 days", f"{score.get('paid_within_30_pct')}%")
     c4, c5, c6 = st.columns(3)
-    c4.metric("Paid within 90 days", f"{score.get('paid_within_90_pct')}%")
-    c5.metric("Still unpaid after 90 days", f"{score.get('unpaid_past_90_pct')}%")
-    c6.metric("Logged jobs in this figure", score.get("sample_bucket") or "—")
-    st.caption("Days and shares are rounded. The sample is a range, not an exact count.")
+    c4.metric("Paid within 60 days", f"{score.get('paid_within_60_pct')}%")
+    c5.metric("Paid within 90 days", f"{score.get('paid_within_90_pct')}%")
+    c6.metric("Still unpaid after 90 days", f"{score.get('unpaid_past_90_pct')}%")
+    st.caption(
+        f"Logged jobs in this figure: {score.get('sample_bucket') or '—'}. "
+        "Days and shares are rounded. Counts are ranges, not exact numbers. "
+        "A recent unpaid job stays in the pool, so it pulls the paid-within percentages down. It is not part of the average."
+    )
 
 
 def _pooling(ctx: Ctx):
@@ -608,13 +687,16 @@ def _pooling(ctx: Ctx):
 def _response(ctx: Ctx):
     st.markdown("## Company response")
     st.markdown(
-        "A company can ask us to review a figure. Send the company name, a contact email, and a short message. "
-        "The message is stored for a person to review. **It is not posted on the lookup, and it does not change the figures.**"
+        "A company can ask us to look at a figure. Send the company name, a contact email, and a short message. "
+        "We may review it. **It is not posted on the lookup, and it does not change the figures.**"
     )
-    company = st.text_input("Company name", key="response_company")
+    company = st.text_input("Company name", key="response_company", max_chars=60)
     email = st.text_input("Contact email", key="response_email")
     message = st.text_area("Message", key="response_message", max_chars=2000, height=140)
     if st.button("Submit for review", type="primary"):
+        if not allow(_throttle_bucket("response"), RESPONSE_LIMIT, RESPONSE_WINDOW_SECONDS):
+            st.error("Too many requests from this session. Wait and try again.")
+            return
         try:
             submit_company_response(
                 ctx.supabase,
@@ -628,18 +710,20 @@ def _response(ctx: Ctx):
         except ValueError as exc:
             st.error(str(exc))
         except Exception as exc:
-            st.error(f"Could not save the request: {exc}")
+            if "too many requests" in str(exc).lower():
+                st.error("That email already sent several requests today. Try again tomorrow.")
+            else:
+                st.error(f"Could not save the request: {exc}")
         else:
             st.success(RESPONSE_SAVED)
-    st.markdown("### How a request is reviewed")
+    st.markdown("### What happens next")
     st.markdown(
         "1. The request is stored with status pending review.\n"
-        "2. A person reads it in the database, not on this page. This app has no screen that publishes replies.\n"
-        "3. The reviewer may email the contact address. The app does not send that email.\n"
+        "2. We may review it. This page does not publish replies.\n"
+        "3. We may email the contact address. The app does not send that email by itself.\n"
         "4. If a logged job is wrong, the notary who entered it corrects or deletes it, or turns pooling off. "
         "That is what changes the figures.\n"
-        "5. The reviewer marks the request reviewed or closed. Closing it does not post it.\n\n"
-        "The full steps for the person who operates the database are in `ADMIN_REVIEW.md` in this app folder."
+        "5. We may mark the request reviewed or closed. Closing it does not post it."
     )
 
 

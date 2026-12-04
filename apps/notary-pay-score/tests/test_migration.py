@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 from engine import SUFFIX_TOKENS
-from thresholds import MIN_DISTINCT_NOTARIES, MIN_POOLED_JOBS
+from thresholds import MIN_DISTINCT_NOTARIES, MIN_PAID_JOBS, MIN_POOLED_JOBS
 
 MIGRATION = Path(__file__).resolve().parents[3] / "supabase" / "migrations" / "20261203_notary_pay_score.sql"
 
@@ -61,7 +61,9 @@ def test_public_function_enforces_the_same_thresholds_and_hides_rows():
     text = source()
     assert f"v_jobs < {MIN_POOLED_JOBS}" in text
     assert f"v_notaries < {MIN_DISTINCT_NOTARIES}" in text
-    assert "v_largest * 2 > v_jobs" in text
+    assert "v_largest * 4 > v_jobs" in text
+    assert f"v_paid < {MIN_PAID_JOBS}" in text
+    assert "interval '24 months'" in text
     assert "round(v_avg / 5)" in text
     assert "p.pool_opt_in" in text
     score = text.split("create or replace function public.company_pay_score", 1)[1]
@@ -76,7 +78,16 @@ def test_public_function_enforces_the_same_thresholds_and_hides_rows():
     assert "set search_path = ''" in score.lower()
     assert "security_invoker = true" in text
     assert "where scored.enough_data" in text
-    assert "grant execute on function public.company_pay_score(text) to anon, authenticated, service_role" in text
+    assert "grant execute on function public.company_pay_score(text) to authenticated, service_role" in text
+    assert "grant execute on function public.company_pay_score(text) to anon," not in text
+    assert "grant execute on function public.company_pay_score_catalog() to anon," not in text
+    assert "grant select on table public.notary_pay_company_scores to anon," not in text
+    assert "revoke all on function public.company_pay_score(text) from public, anon" in text
+    assert "delete_expired_notary_pay_responses" in text
+    assert "interval '12 months'" in text
+    assert "dispute_open" in text
+    assert "notary_pay_jobs_one_entry_idx" in text
+    assert "assert_plain_company_name" in text
 
 
 def test_jobs_have_no_review_column_and_attestation_is_required():

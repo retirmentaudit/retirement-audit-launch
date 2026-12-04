@@ -1,4 +1,4 @@
-# Privacy Policy — Notary Pay Score (DRAFT — attorney review required)
+# Privacy Policy — Notary Payment Tracker (working name) (DRAFT — attorney review required)
 Last updated: [DATE] · [LEGAL ENTITY NAME, LLC], [ADDRESS], [CONTACT EMAIL]
 
 **What we collect.**
@@ -16,7 +16,7 @@ Last updated: [DATE] · [LEGAL ENTITY NAME, LLC], [ADDRESS], [CONTACT EMAIL]
 
 **Who we share it with.** Service providers acting for us: Supabase (database and login) and Streamlit/Snowflake (hosting). We may disclose information if required by law. We don't sell your log. We don't show your log to signing companies.
 
-**Retention.** Your jobs and pooling choice stay until you delete them or your account. Use "Delete my saved data" in the menu, or email [CONTACT EMAIL] to delete your account; we delete account data within 30 days, except records we must keep for legal reasons. A company response is kept until the review is closed and then deleted within 24 months, unless a longer period is required by law.
+**Retention.** Your jobs and pooling choice stay until you delete them or your account. Use "Delete my saved data" in the menu, or email [CONTACT EMAIL] to delete your account; we delete account data within 30 days, except records we must keep for legal reasons. A closed company response is deleted 12 months after it is closed, unless a dispute is still open or a longer period is required by law.
 
 **Your rights.** Depending on where you live (for example California), you may have rights to know, access, correct, delete, and opt out of the sale or sharing of personal information. We don't sell or share personal information. Email [CONTACT EMAIL] to make a request; we won't discriminate against you for using these rights.
 

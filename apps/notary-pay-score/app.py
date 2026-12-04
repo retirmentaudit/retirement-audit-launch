@@ -1,4 +1,4 @@
-"""Notary Pay Score. Streamlit entrypoint: apps/notary-pay-score/app.py."""
+"""Notary Payment Tracker. Streamlit entrypoint: apps/notary-pay-score/app.py."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import streamlit as st
 from demo import FakeSupabase, demo_active, read_secret, use_fake_supabase
 from interface import Ctx, run
 
-st.set_page_config(page_title="Notary Pay Score", page_icon="📒", layout="wide")
+st.set_page_config(page_title="Notary Payment Tracker (working name)", page_icon="📒", layout="wide")
 
 REQUIRED = ("SUPABASE_URL", "SUPABASE_KEY", "APP_URL")
 

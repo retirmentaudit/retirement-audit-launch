@@ -43,7 +43,7 @@ def test_home_renders_the_disclaimer_and_a_disabled_plan(demo_env):
     at = _app({"view": "home"}).run()
     assert not at.exception
     text = _text(at)
-    assert "Notary Pay Score" in text
+    assert "Notary Payment Tracker (working name)" in text
     assert "not a statement of fact" in text.lower()
     assert "not legal" in text.lower()
     plan = next(button for button in at.button if button.label.startswith("Annual plan"))
@@ -64,13 +64,14 @@ def test_personal_log_shows_own_stats_and_not_other_notaries(demo_env):
 
 
 def test_lookup_with_enough_data_shows_rounded_figures_and_the_disclaimer(demo_env):
-    at = _app({"view": "lookup", "company": "Northstar Closing Desk, LLC"}).run()
+    at = _app({"view": "lookup", "company": "Northstar Closing Desk"}).run()
     assert not at.exception, at.exception
     text = _text(at)
-    assert "Reported average days to payment 20" in text
-    assert "Paid within 30 days 65%" in text
-    assert "Still unpaid after 90 days 15%" in text
-    assert "Logged jobs in this figure 5-9" in text
+    assert "Average days to payment (paid jobs only) 20" in text
+    assert "Paid jobs in this average 5-9" in text
+    assert "Paid within 30 days 80%" in text
+    assert "Still unpaid after 90 days 10%" in text
+    assert "Logged jobs in this figure: 10-24" in text
     assert "user-reported, not verified" in text
     assert "not a statement of fact about any company" in text
     assert "Not enough data yet" not in text
@@ -82,7 +83,7 @@ def test_lookup_below_the_threshold_hides_figures(demo_env):
     assert not at.exception, at.exception
     text = _text(at)
     assert "Not enough data yet" in text
-    assert "Reported average days to payment" not in text
+    assert "Average days to payment (paid jobs only)" not in text
     assert "65%" not in text
     assert "user-reported, not verified" in text
 
@@ -140,6 +141,15 @@ def test_add_job_requires_the_attestation(demo_env):
     next(button for button in at.button if button.label == "Add job").click().run()
     assert any("accurate" in error.value for error in at.error)
     assert "Cedar Route Signings" not in _text(at)
+
+
+def test_lookup_requires_sign_in(demo_env):
+    at = _app({"view": "lookup", "company": "Northstar Closing Desk", "demo_login": "0"}).run()
+    assert not at.exception, at.exception
+    text = _text(at)
+    assert "Log in to look up a company." in text
+    assert "Average days to payment (paid jobs only)" not in text
+    assert any(box.label.startswith("I agree to the Terms") for box in at.checkbox)
 
 
 def test_demo_refuses_live_keys():
