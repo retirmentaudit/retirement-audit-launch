@@ -394,7 +394,7 @@ def _delete_saved(ctx: Ctx):
         return
     _sign_out(ctx)
     st.session_state["_delete_note"] = (
-        f"Your jobs and pooling choice were removed. To delete the login itself, email {CONTACT_EMAIL}. "
+        f"Your jobs were removed. To delete the login itself, email {CONTACT_EMAIL}. "
         "Account data is removed within 30 days."
     )
 
@@ -467,7 +467,7 @@ def _my_jobs(ctx: Ctx):
     c3.metric("Unpaid jobs", str(stats["unpaid_count"]))
     if stats["companies"]:
         st.markdown("**Your average days to payment**")
-        st.caption("These averages use only your paid jobs. They are not the pooled company figures.")
+        st.caption("These averages use only your paid jobs.")
         st.dataframe(
             [
                 {
@@ -924,8 +924,6 @@ def _method():
         st.markdown(paragraph)
     if POOLING_ENABLED:
         st.markdown("Company responses may be reviewed and are not published. See Company response.")
-    else:
-        st.markdown("This version does not show a company figure to anyone else, so there is no company response form.")
     _lookup_disclaimer()
 
 

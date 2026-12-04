@@ -196,3 +196,9 @@ comment on view public.paidspan_company_scores is
 
 revoke all on table public.paidspan_company_scores from public, anon, authenticated;
 grant select on table public.paidspan_company_scores to service_role;
+
+-- Company responses are not part of personal-only mode. 20261204 grants this
+-- function to anon and authenticated; this revoke is what launch v1 enforces.
+-- Re-running 20261204 also revokes it while pooling_enabled is false.
+revoke all on function public.submit_paidspan_response(text, text, text) from public, anon, authenticated;
+grant execute on function public.submit_paidspan_response(text, text, text) to service_role;

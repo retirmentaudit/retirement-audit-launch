@@ -173,6 +173,8 @@ def record_attempt(supabase, action: str, ip: str, email: str | None, *, local_s
 
 
 def set_pool_opt_in(supabase, user_id: str, opted_in: bool, now_iso: str) -> None:
+    if not POOLING_ENABLED:
+        raise PoolingDisabled("Pooling is not available in this version. A later version needs a fresh opt-in.")
     supabase.table("paidspan_profiles").update(
         {"pool_opt_in": bool(opted_in), "pool_opt_in_updated_at": now_iso, "updated_at": now_iso}
     ).eq("user_id", user_id).execute()

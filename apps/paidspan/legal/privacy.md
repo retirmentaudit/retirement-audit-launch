@@ -3,12 +3,11 @@ Effective date: December 3, 2026 · Last updated: December 3, 2026 · [LEGAL ENT
 
 **What we collect.**
 - **Jobs you enter:** company name, job date, fee, and the date paid if you enter one. Used to show your private log and scores computed only from that log. This version does not combine those jobs with anyone else's.
-- **Pooling choice:** stored for a later version. This version does not use it, does not combine jobs, and does not show an opt-in. Combined figures are not offered.
+- **Pooling choice:** not collected in this version. You cannot turn it on. Combined figures are not offered. If a later version offers them, your jobs stay out until you opt in again after that version starts.
 - **Account:** email and password (handled by our authentication provider, Supabase). We record whether the email is confirmed. One confirmed email can have one account.
 - **Terms acceptance:** the time you accepted the Terms and Privacy Policy, the terms version, and your confirmation that you are 18 or older. Stored on your profile and on the signup record.
 - **Signup record:** the email address, a normalized form of that email, and when the account was created. Gmail addresses drop dots and +tags. Outlook, Hotmail, Live, MSN, iCloud, and Yahoo addresses drop +tags. me.com and mac.com are treated as the same iCloud mailbox. If the email is never confirmed, this reservation is deleted after one hour. If you delete your saved data, the row is removed so the same email can be used again.
-- **Rate-limit attempts:** an HMAC of the IP address and an HMAC of the email, for signup and for the correction form. The key stays on the server. We do not store the raw IP address in that table.
-- **Company response form:** not offered in this version, because no company figure is shown to anyone else. A message is not posted.
+- **Rate-limit attempts:** an HMAC of the IP address and an HMAC of the email, for signup. The key stays on the server. We do not store the raw IP address in that table.
 - **Technical data:** basic logs from our hosting providers (for example IP address and browser type) for security and reliability.
 
 **What we don't collect.** We don't ask for your name, address, Social Security number, driver's license, a client's information, or bank account numbers. Please don't enter them. We don't use advertising pixels or sell or share personal information for cross-context behavioral advertising. This version does not collect card numbers. If a paid plan is added later, card details would be handled by Stripe and we would not store the card number.
@@ -19,7 +18,7 @@ Effective date: December 3, 2026 · Last updated: December 3, 2026 · [LEGAL ENT
 
 **Who we share it with.** Service providers acting for us: Supabase (database and login) and Streamlit/Snowflake (hosting). We may disclose information if required by law. We don't sell your log. We don't show your log or your scores to signing companies or to other notaries.
 
-**Retention.** Your jobs and pooling choice stay until you delete them or your account. Use "Delete my saved data" in the menu, or email retirementaudit@gmail.com to delete your account; we delete account data within 30 days, except records we must keep for legal reasons. A closed company response is deleted 24 months after it is closed, unless a dispute is still open or a longer period is required by law.
+**Retention.** Your jobs stay until you delete them or your account. Use "Delete my saved data" in the menu, or email retirementaudit@gmail.com to delete your account; we delete account data within 30 days, except records we must keep for legal reasons.
 
 **Your rights.** Depending on where you live (for example California), you may have rights to know, access, correct, delete, and opt out of the sale or sharing of personal information. We don't sell or share personal information. Email retirementaudit@gmail.com to make a request; we won't discriminate against you for using these rights.
 

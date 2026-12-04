@@ -208,6 +208,12 @@ begin
     new.terms_accepted_at := coalesce(new.terms_accepted_at, old.terms_accepted_at);
     new.terms_version := coalesce(new.terms_version, old.terms_version);
   end if;
+  -- Personal-only launch: a signed-in user cannot opt in. A later version
+  -- requires a fresh opt-in after pooling_enabled is set true.
+  if to_regclass('private.paidspan_launch') is not null
+     and not coalesce((select pooling_enabled from private.paidspan_launch where id = 1), false) then
+    new.pool_opt_in := false;
+  end if;
   if tg_op = 'UPDATE' and new.pool_opt_in is distinct from old.pool_opt_in then
     new.pool_opt_in_updated_at := now();
   end if;
@@ -515,6 +521,10 @@ declare
   clean_key text;
   recent_count integer;
 begin
+  if to_regclass('private.paidspan_launch') is not null
+     and not coalesce((select pooling_enabled from private.paidspan_launch where id = 1), false) then
+    raise exception 'not available' using errcode = '42501';
+  end if;
   clean_name := private.assert_plain_company_name(p_company_name);
   clean_email := btrim(coalesce(p_contact_email, ''));
   clean_message := btrim(coalesce(p_message, ''));
@@ -657,6 +667,11 @@ declare
   v_unpaid90 integer := 0;
   v_name text;
 begin
+  if to_regclass('private.paidspan_launch') is not null
+     and not coalesce((select pooling_enabled from private.paidspan_launch where id = 1), false) then
+    return;
+  end if;
+
   company_key := v_key;
   display_name := null;
   enough_data := false;
@@ -796,6 +811,10 @@ security definer
 set search_path = ''
 as $$
 begin
+  if to_regclass('private.paidspan_launch') is not null
+     and not coalesce((select pooling_enabled from private.paidspan_launch where id = 1), false) then
+    return;
+  end if;
   if auth.uid() is null then
     raise exception 'login required' using errcode = '28000';
   end if;
@@ -848,6 +867,10 @@ as $$
 declare
   v_query text := private.search_name_key(p_query);
 begin
+  if to_regclass('private.paidspan_launch') is not null
+     and not coalesce((select pooling_enabled from private.paidspan_launch where id = 1), false) then
+    return;
+  end if;
   if auth.uid() is null then
     raise exception 'login required' using errcode = '28000';
   end if;
@@ -1157,3 +1180,31 @@ $$;
 
 revoke all on function public.my_signup_terms() from public, anon;
 grant execute on function public.my_signup_terms() to authenticated, service_role;
+
+-- Personal-only re-run guard. Re-running this file after 20261205 grants the
+-- combined-figure and response functions above, then this block revokes them
+-- again while private.paidspan_launch.pooling_enabled is false. It does nothing
+-- on a database that has not installed that table.
+do $$
+begin
+  if to_regclass('private.paidspan_launch') is null then
+    return;
+  end if;
+  if coalesce((select pooling_enabled from private.paidspan_launch where id = 1), false) then
+    return;
+  end if;
+  revoke all on function public.submit_paidspan_response(text, text, text) from public, anon, authenticated;
+  revoke all on function public.paidspan_score(text) from public, anon, authenticated;
+  revoke all on function public.paidspan_score_catalog() from public, anon, authenticated;
+  revoke all on function public.search_paidspan_companies(text) from public, anon, authenticated;
+  revoke all on table public.paidspan_company_scores from public, anon, authenticated;
+  if to_regprocedure('public.paidspan_score_pooled(text)') is not null then
+    revoke all on function public.paidspan_score_pooled(text) from public, anon, authenticated;
+  end if;
+  if to_regprocedure('public.paidspan_score_catalog_pooled()') is not null then
+    revoke all on function public.paidspan_score_catalog_pooled() from public, anon, authenticated;
+  end if;
+  if to_regprocedure('public.search_paidspan_companies_pooled(text)') is not null then
+    revoke all on function public.search_paidspan_companies_pooled(text) from public, anon, authenticated;
+  end if;
+end $$;

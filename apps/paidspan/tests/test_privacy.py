@@ -136,7 +136,6 @@ def test_legal_drafts_keep_placeholders_and_the_attestation():
     assert "[DATE]" not in terms
     assert "[CONTACT EMAIL]" not in terms
     assert "[AAA/JAMS]" not in terms
-    assert "24 months" in privacy
     assert "7 days" in terms
     assert "disposable" in terms.lower()
     assert "DRAFT" in terms and "DRAFT" in privacy
@@ -144,11 +143,16 @@ def test_legal_drafts_keep_placeholders_and_the_attestation():
     assert "not a statement of fact" in terms.lower()
     assert "attest" in terms.lower()
     assert "off until you turn it on" in terms.lower()
-    assert "do not publish the message" in terms.lower()
+    assert "fresh opt-in" in terms.lower()
+    assert "a notice alone does not" in terms.lower()
+    assert "does not accept company messages" in terms.lower()
+    assert "company-response form" not in terms.lower()
     assert "not shared or combined" in terms.lower()
     assert "don't sell" in privacy.lower() or "don't sell" in privacy.lower()
     assert "only jobs you logged" in privacy.lower()
-    assert "not posted" in privacy.lower()
+    assert "correction form" not in privacy.lower()
+    assert "company response" not in privacy.lower()
+    assert "cannot turn it on" in privacy.lower()
     assert "does not combine" in privacy.lower()
 
 
