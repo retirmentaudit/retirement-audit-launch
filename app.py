@@ -30,6 +30,7 @@ from local_demo import (
     use_fake_supabase,
 )
 from pdf_report import build_audit_pdf
+from supabase_retry import RetryingSupabase, user_facing_error
 from unlock import (
     FREE_AI_QUESTION_LIMIT,
     ai_question_limit,
@@ -90,7 +91,7 @@ if LOCAL_DEMO and use_fake_supabase(SUPABASE_URL):
         st.session_state["_demo_db"] = {}
     supabase = FakeSupabase(st.session_state["_demo_db"])
 else:
-    supabase: Client = create_client(SUPABASE_URL, read_secret(_secrets, "SUPABASE_KEY"))
+    supabase = RetryingSupabase(create_client(SUPABASE_URL, read_secret(_secrets, "SUPABASE_KEY")))
 stripe.api_key = STRIPE_SECRET_KEY
 # Query-param login and stubbed Checkout exist only with the in-memory client.
 # A real Supabase URL never takes that path, even if the demo variable is set.
@@ -992,11 +993,12 @@ def render_checkout_link(key_prefix: str, label: str):
     try:
         url = get_checkout_url()
         if url:
+            # A real anchor (target=_blank). One click opens Stripe outside this frame.
             st.link_button(label, url, type="primary", use_container_width=True, key=f"{key_prefix}_checkout")
             return True
         st.error("Checkout is not available yet.")
     except Exception as e:
-        st.error(f"Checkout error: {e}")
+        st.error(f"Checkout error: {user_facing_error(e)}")
     return False
 
 def render_unlock_paywall(key_prefix: str):
@@ -1132,7 +1134,7 @@ def handle_checkout_return():
     try:
         session = retrieve_checkout_session(session_id)
     except Exception as e:
-        st.error(f"Could not confirm the payment with Stripe: {e}")
+        st.error(f"Could not confirm the payment with Stripe: {user_facing_error(e)}")
         return
     profile, error = get_user_profile(st.session_state.user_id)
     if error:

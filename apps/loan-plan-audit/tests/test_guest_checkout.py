@@ -156,8 +156,10 @@ def test_terms_check_turns_the_pay_control_into_one_stripe_link():
     )
     assert cached_checkout_url({"sha": "b" * 64, "url": "https://checkout.stripe.com/c/pay/cs_test"}, digest) is None
     link = stripe_pay_link("Get the full report for $1.99", "https://checkout.stripe.com/c/pay/cs_test")
-    assert 'target="_top"' in link
+    assert 'target="_blank"' in link
+    assert 'target="_top"' not in link
     assert 'href="https://checkout.stripe.com/c/pay/cs_test"' in link
+    assert "window.open" not in link
     interface = (ROOT / "apps" / "loan-plan-audit" / "interface.py").read_text(encoding="utf-8")
     panel = interface[interface.index("def _checkout_panel"):interface.index("def _save_panel")]
     assert "window.parent.location" not in panel

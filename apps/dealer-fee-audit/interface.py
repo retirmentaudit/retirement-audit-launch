@@ -3,8 +3,15 @@
 from __future__ import annotations
 
 import html
+import sys
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from pathlib import Path
+
+_repo_root = str(Path(__file__).resolve().parents[2])
+if _repo_root not in sys.path:
+    sys.path.append(_repo_root)
+from supabase_retry import user_facing_error
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -668,9 +675,11 @@ def _checkout_panel(ctx: Ctx, state: str):
     try:
         url = _checkout_url(ctx, state)
     except Exception as exc:
-        st.error(str(exc))
+        st.error(user_facing_error(exc))
         return
     if url:
+        # Streamlit's link button is a real anchor with target=_blank, so one
+        # click opens Stripe in a new tab instead of the host iframe.
         st.link_button(CHECKOUT_BUTTON, url, type="primary")
     else:
         st.info("Checkout is not available for this visit.")
