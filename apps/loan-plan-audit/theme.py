@@ -74,6 +74,8 @@ h1.quick-title {
   border-radius: 12px;
   padding: 0.7rem 1rem;
   margin: 0.4rem 0 0.6rem 0;
+  cursor: pointer;
+  pointer-events: auto;
 }
 table.preview { width: 100%; border-collapse: collapse; margin: 4px 0 8px 0; }
 table.preview th, table.preview td {

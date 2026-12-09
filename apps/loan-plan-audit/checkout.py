@@ -323,13 +323,18 @@ def cached_checkout_url(cached: dict | None, scenario_sha256: str) -> str | None
 
 
 def stripe_pay_link(label: str, url: str) -> str:
-    """A real top-level link. Instagram and mobile Safari block script redirects out of an iframe."""
+    """A real anchor opened by the buyer's click, not a script redirect.
+
+    The Streamlit host frame blocks target=_top, so that click never leaves
+    the page, and Stripe will not load inside the frame. A new tab is a
+    normal link activation, which desktop and mobile browsers allow.
+    """
     import html as html_lib
 
     safe_url = html_lib.escape(url, quote=True)
     safe_label = html_lib.escape(label)
     return (
-        f'<a class="pay-link" href="{safe_url}" target="_top" rel="noopener">{safe_label}</a>'
+        f'<a class="pay-link" href="{safe_url}" target="_blank" rel="noopener noreferrer">{safe_label}</a>'
     )
 
 

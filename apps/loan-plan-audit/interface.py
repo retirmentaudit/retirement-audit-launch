@@ -4,8 +4,15 @@ from __future__ import annotations
 
 import html as html_lib
 import re
+import sys
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timezone
+from pathlib import Path
+
+_repo_root = str(Path(__file__).resolve().parents[2])
+if _repo_root not in sys.path:
+    sys.path.append(_repo_root)
+from supabase_retry import user_facing_error
 
 import streamlit as st
 
@@ -1256,7 +1263,7 @@ def _stripe_offer_url(ctx: Ctx, state: str, scenario: ScenarioInput) -> str | No
     try:
         session = ctx.stripe.checkout.Session.create(**params)
     except Exception as exc:
-        st.error(str(exc))
+        st.error(user_facing_error(exc))
         return None
     url = getattr(session, "url", None) or (session.get("url") if isinstance(session, dict) else None)
     if not url:
@@ -1450,7 +1457,7 @@ def _scenarios(ctx: Ctx):
         if table_missing(str(exc), "loan_scenarios"):
             st.warning("The loan_scenarios table is not in this database yet.")
             return
-        st.error(str(exc))
+        st.error(user_facing_error(exc))
         return
     if not rows:
         st.caption("No saved scenarios yet. Save one from the results page.")

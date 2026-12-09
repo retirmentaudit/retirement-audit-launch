@@ -83,7 +83,12 @@ if LOCAL_DEMO and use_fake_supabase(SUPABASE_URL):
 else:
     from supabase import create_client
 
-    supabase = create_client(SUPABASE_URL, read_secret(_secrets, "SUPABASE_KEY"))
+    _repo_root = str(Path(__file__).resolve().parents[2])
+    if _repo_root not in sys.path:
+        sys.path.append(_repo_root)
+    from supabase_retry import RetryingSupabase
+
+    supabase = RetryingSupabase(create_client(SUPABASE_URL, read_secret(_secrets, "SUPABASE_KEY")))
 
 import stripe
 
