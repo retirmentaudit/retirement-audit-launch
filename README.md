@@ -118,3 +118,7 @@ Sister calculator in [`apps/loan-plan-audit/`](apps/loan-plan-audit/). Its Strea
 ## Dealer Fee Check
 
 Quote checker in [`apps/dealer-fee-audit/`](apps/dealer-fee-audit/). Its Streamlit entry is `apps/dealer-fee-audit/app.py`. Public URL: https://dealerfeecheck.streamlit.app. Secrets (`STRIPE_PRICE_ID_DEALERFEE`, `DEALERFEE_UNLOCK_RECORD_TOKEN`) and the migration are documented in that folder's README.
+
+## Paidspan (working name)
+
+Job log and personal company scores in [`apps/paidspan/`](apps/paidspan/). Its Streamlit entry is `apps/paidspan/app.py`. Launch v1 scores only the signed-in notary's own jobs. This version is free. The annual plan placeholder is $29.99/yr, disabled, and does not call Stripe. Secrets and the migrations are documented in that folder's README. The migrations are not applied by adding the app.
