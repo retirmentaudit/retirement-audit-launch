@@ -3,6 +3,9 @@
 import pytest
 
 from checkout import (
+    CHECKOUT_DISPLAY_NAME,
+    CHECKOUT_INTEGRATION_ID,
+    CHECKOUT_SUBMIT_MESSAGE,
     PRICE_SETUP_ERROR,
     PRODUCT,
     PUBLIC_APP_URL,
@@ -11,6 +14,7 @@ from checkout import (
     fulfillment_decision,
     onetime_checkout_params,
     resolve_checkout_base,
+    session_display_params,
     PRICE_CENTS,
 )
 
@@ -55,9 +59,23 @@ def test_checkout_is_one_time_and_names_the_secret_when_missing():
     assert params["metadata"]["product"] == PRODUCT
     assert params["metadata"]["price_id"] == "price_loan"
     assert "customer_email" in params
+    assert params["line_items"][0].get("price_data") is None
+    _assert_checkout_names_the_loan_report(params)
     with pytest.raises(PriceNotConfigured, match="STRIPE_PRICE_ID_LOANAUDIT"):
         onetime_checkout_params("user-1", "a@example.com", "", "https://loan.example", state="TX")
     assert "does not create Stripe products or prices" in PRICE_SETUP_ERROR
+
+
+def _assert_checkout_names_the_loan_report(params):
+    """The existing Price id stays. The session names this app on the Checkout page."""
+    assert params["line_items"] == [{"price": params["line_items"][0]["price"], "quantity": 1}]
+    assert params["branding_settings"]["display_name"] == CHECKOUT_DISPLAY_NAME == "Student Loan Plan Picker"
+    assert "Student Loan Plan Picker full report" in params["custom_text"]["submit"]["message"]
+    assert params["custom_text"]["submit"]["message"] == CHECKOUT_SUBMIT_MESSAGE
+    assert params["integration_identifier"] == CHECKOUT_INTEGRATION_ID
+    assert CHECKOUT_INTEGRATION_ID.endswith("kwmxqprt")
+    assert "payment_method_types" not in params
+    assert session_display_params()["branding_settings"]["display_name"] == "Student Loan Plan Picker"
 
 
 def test_checkout_return_urls_reject_the_placeholder_host():

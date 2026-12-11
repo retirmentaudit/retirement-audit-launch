@@ -58,10 +58,34 @@ h1.quick-title {
   line-height: 1.05;
   margin: 0 0 8px 0;
 }
+.tagline { font-size: 1.05rem; line-height: 1.35; margin: 0 0 8px 0; }
+ul.landing-points {
+  margin: 0.1rem 0 0.35rem 0;
+  padding-left: 1.15rem;
+}
+ul.landing-points li {
+  margin: 0.28rem 0;
+  line-height: 1.35;
+}
+.free-note {
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 0.15rem 0 0.7rem 0;
+}
 @media (max-width: 640px) {
   .hero { padding: 22px 18px; border-radius: 18px; }
   .hero h1 { font-size: 1.85rem; }
-  .tagline { font-size: 1.05rem; }
+  h1.quick-title { font-size: 1.5rem; }
+  .tagline { font-size: 1.02rem; }
+  .block-container { padding-left: 1rem; padding-right: 1rem; }
+  [data-testid="stMainBlockContainer"] [data-testid="stElementContainer"]:has(button[kind="primary"]),
+  [data-testid="stMainBlockContainer"] [data-testid="stButton"]:has(button[kind="primary"]) {
+    width: 100% !important;
+  }
+  [data-testid="stMainBlockContainer"] button[kind="primary"] {
+    width: 100% !important;
+    min-height: 48px;
+  }
 }
 [data-testid="stMarkdownContainer"] a.pay-link {
   display: block;
@@ -86,7 +110,7 @@ table.preview th, table.preview td {
   -webkit-text-fill-color: #0B1F3A !important;
 }
 table.preview td:last-child, table.preview th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
-.tagline { font-size: 1.35rem; margin: 0 0 8px 0; }
+.tagline { margin: 0 0 8px 0; }
 .alt-tag { color: #2BD9A0 !important; -webkit-text-fill-color: #2BD9A0 !important; font-weight: 600; }
 [data-testid="stMarkdownContainer"] p.quiet-line,
 [data-testid="stMarkdownContainer"] .quiet-line {

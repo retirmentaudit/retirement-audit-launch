@@ -3,6 +3,6 @@ plotly
 pillow
 fpdf2
 supabase
-stripe
+stripe>=17.1.0
 openai
 pytest

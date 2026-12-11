@@ -57,6 +57,11 @@ BULLETS = (
     f"The full report is a one-time ${PRICE_LABEL} software purchase where it is offered. No subscription.",
 )
 
+FREE_ESTIMATE_NOTE = (
+    f"The estimate is free. The full report is a one-time ${PRICE_LABEL} "
+    "and adds lifetime totals, a payoff timeline, and a PDF. No subscription."
+)
+
 CTA = "See my free estimate"
 UNLOCK_BUTTON = f"Get the full report for ${PRICE_LABEL}"
 CHECKOUT_BUTTON = f"Get the full report for ${PRICE_LABEL}"
