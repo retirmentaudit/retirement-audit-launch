@@ -3,6 +3,8 @@
 from pathlib import Path
 
 from checkout import (
+    CHECKOUT_DISPLAY_NAME,
+    CHECKOUT_SUBMIT_MESSAGE,
     PRODUCT,
     PUBLIC_APP_URL,
     GuestLedger,
@@ -88,6 +90,12 @@ def test_guest_checkout_does_not_require_an_account_and_uses_the_real_return_url
     assert params["success_url"].startswith(PUBLIC_APP_URL + "?checkout=success&session_id=")
     assert params["cancel_url"] == PUBLIC_APP_URL + "?checkout=cancel"
     assert "your-streamlit-app-url" not in params["success_url"]
+    assert params["line_items"] == [{"price": PRICE, "quantity": 1}]
+    assert "price_data" not in params["line_items"][0]
+    assert params["branding_settings"]["display_name"] == CHECKOUT_DISPLAY_NAME
+    assert "Student Loan Plan Picker full report" in CHECKOUT_SUBMIT_MESSAGE
+    assert params["custom_text"]["submit"]["message"] == CHECKOUT_SUBMIT_MESSAGE
+    assert "payment_method_types" not in params
 
 
 def test_unpaid_or_query_string_alone_does_not_unlock():

@@ -21,6 +21,14 @@ PRICE_CENTS = 199
 # Display only. Built from integer cents so the label cannot drift from the recorded fee.
 PRICE_LABEL = f"{PRICE_CENTS // 100}.{PRICE_CENTS % 100:02d}"
 PUBLIC_APP_URL = "https://loanplanaudit.streamlit.app"
+# Top of this Checkout page only. Receipts and the Dashboard business name stay on the account.
+CHECKOUT_DISPLAY_NAME = "Student Loan Plan Picker"
+CHECKOUT_SUBMIT_MESSAGE = (
+    "Student Loan Plan Picker full report. One-time software purchase. "
+    "It does not enroll you in a plan or change your loans."
+)
+# Stable Checkout flow label. The last 8 characters are letters, per the Sessions API guidance.
+CHECKOUT_INTEGRATION_ID = "loan_plan_picker_kwmxqprt"
 _PLACEHOLDER_APP_URL = "your-streamlit-app-url"
 
 PRICE_SETUP_ERROR = (
@@ -38,6 +46,26 @@ UNLOCK_TOKEN_SETUP_ERROR = (
 
 class PriceNotConfigured(ValueError):
     """Raised when checkout is asked to start without STRIPE_PRICE_ID_LOANAUDIT."""
+
+
+def session_display_params() -> dict:
+    """Names for this Checkout Session. The charged Price id is unchanged.
+
+    ``branding_settings.display_name`` overrides the account business name at
+    the top of this hosted Checkout page. Stripe still prints the account
+    business name on terms, receipts, and other surfaces. That account name
+    is a Dashboard setting and is shared with other products on the account.
+
+    The line shown next to the amount is the Product name on the existing
+    Price. ``line_items.price`` cannot rename that Product. ``price_data``
+    would create a different price, so this app does not send it.
+    ``custom_text.submit`` is the per-session line beside the pay button.
+    """
+    return {
+        "branding_settings": {"display_name": CHECKOUT_DISPLAY_NAME},
+        "custom_text": {"submit": {"message": CHECKOUT_SUBMIT_MESSAGE}},
+        "integration_identifier": CHECKOUT_INTEGRATION_ID,
+    }
 
 
 def _get(obj, key, default=None):
@@ -115,6 +143,7 @@ def onetime_checkout_params(
             "price_id": str(price_id),
         },
     }
+    params.update(session_display_params())
     if email:
         params["customer_email"] = email
     return params
@@ -376,7 +405,7 @@ def guest_checkout_params(
     if state is not None and residence_gate(state) != "ok":
         raise ValueError("Checkout is not available for this state of residence.")
     base = resolve_checkout_base(app_url)
-    return {
+    params = {
         "mode": "payment",
         "line_items": [{"price": price_id, "quantity": 1}],
         "success_url": f"{base}?checkout=success&session_id={{CHECKOUT_SESSION_ID}}",
@@ -392,6 +421,8 @@ def guest_checkout_params(
             "scenario_sha256": str(scenario_sha256),
         },
     }
+    params.update(session_display_params())
+    return params
 
 
 def guest_payment_decision(session, expected_price_id: str | None) -> dict:

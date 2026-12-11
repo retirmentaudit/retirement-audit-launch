@@ -38,6 +38,7 @@ from copy_text import (
     CHECKOUT_BUTTON,
     CHECKOUT_DISCLAIMER,
     CTA,
+    FREE_ESTIMATE_NOTE,
     LANDING_HEADLINE,
     LANDING_STRIP,
     LINKS,
@@ -91,11 +92,20 @@ NAV_ITEMS = (
     "My scenarios",
     "How we calculate",
     "Ask a question",
-    "Sample posts",
     "Disclaimer",
     "Terms",
     "Privacy",
 )
+SAMPLE_POSTS_PAGE = "Sample posts"
+
+
+def _nav_items(ctx: Ctx) -> tuple[str, ...]:
+    """Public menu. Sample posts stay off it unless this process is the local demo."""
+    if not ctx.local_sandbox:
+        return NAV_ITEMS
+    items = list(NAV_ITEMS)
+    items.insert(items.index("Disclaimer"), SAMPLE_POSTS_PAGE)
+    return tuple(items)
 
 WHEN_LABELS = ("Before July 1, 2026", "On or after July 1, 2026", "Not sure")
 WHEN_VALUES = {
@@ -222,9 +232,9 @@ def _go(page: str):
     st.session_state["pending_nav"] = page
 
 
-def _consume_nav():
+def _consume_nav(allowed: tuple[str, ...]):
     pending = st.session_state.pop("pending_nav", None)
-    if pending in NAV_ITEMS:
+    if pending in allowed:
         st.session_state.nav = pending
 
 
@@ -294,6 +304,7 @@ def _apply_what_if(scenario: ScenarioInput) -> ScenarioInput:
 
 def _footer():
     st.markdown(
+        f"<p class='quiet-footer'>{QUIET_LINE}</p>"
         f"<p class='quiet-footer'>{SHORT_DISCLAIMER} "
         f"<a href='?page=Terms' target='_self'>Terms</a> · "
         f"<a href='?page=Privacy' target='_self'>Privacy</a> · {PUBLIC_URL}</p>"
@@ -720,7 +731,10 @@ def _seed_scenarios(ctx: Ctx):
 def _sidebar(ctx: Ctx):
     st.sidebar.markdown("**Student Loan Plan Picker**")
     st.sidebar.caption("An independent calculator. Not a government site.")
-    st.sidebar.radio("Menu", NAV_ITEMS, key="nav")
+    options = _nav_items(ctx)
+    if st.session_state.get("nav") not in options:
+        st.session_state.nav = "Home"
+    st.sidebar.radio("Menu", options, key="nav")
     if st.session_state.get("user_logged_in"):
         st.sidebar.caption(st.session_state.get("user_email") or "Signed in")
         if st.sidebar.button("Log out"):
@@ -755,45 +769,95 @@ def _delete_my_data(ctx: Ctx):
 
 
 def _landing(ctx: Ctx):
-    st.markdown(f"<h1 class='quick-title'>{LANDING_HEADLINE}</h1>", unsafe_allow_html=True)
-    st.markdown(f"<p class='quiet-line'>{QUIET_LINE}</p>", unsafe_allow_html=True)
+    bullets = "".join(f"<li>{html_lib.escape(item)}</li>" for item in BULLETS)
+    st.markdown(
+        f"<h1 class='quick-title'>{html_lib.escape(LANDING_HEADLINE)}</h1>"
+        f"<p class='tagline'>{html_lib.escape(WHO_FOR)}</p>"
+        f"<ul class='landing-points'>{bullets}</ul>"
+        f"<p class='free-note'>{html_lib.escape(FREE_ESTIMATE_NOTE)}</p>",
+        unsafe_allow_html=True,
+    )
     _short_form(ctx)
+
+
+def _empty_amount(label: str, key: str, *, placeholder: str, step: float = 1000.0, help: str | None = None):
+    """A money field that starts blank. Restores a saved answer, including an entered 0."""
+    _RENDERED.add(key)
+    saved = st.session_state.get("saved_inputs") or {}
+    if key not in st.session_state and key in saved and saved[key] is not None:
+        st.session_state[key] = saved[key]
+    kwargs = {
+        "min_value": 0.0,
+        "step": step,
+        "key": key,
+        "persist_state": "session",
+    }
+    if help:
+        kwargs["help"] = help
+    if key not in st.session_state:
+        kwargs["value"] = None
+    if st.session_state.get(key) is None:
+        kwargs["placeholder"] = placeholder
+    return st.number_input(label, **kwargs)
+
+
+def _amount_missing(key: str) -> bool:
+    if key in st.session_state:
+        return st.session_state.get(key) is None
+    saved = st.session_state.get("saved_inputs") or {}
+    if key in saved:
+        return saved[key] is None
+    return True
+
+
+def _entry_errors() -> list[str]:
+    """Blank balance or income is not a zero. An entered 0 is a real answer."""
+    errors = []
+    loans = st.session_state.get("loans") or [{"id": 0}]
+    for index in range(len(loans)):
+        if _amount_missing(f"loan_balance_{index}"):
+            if len(loans) == 1:
+                errors.append("Enter your total federal loan balance.")
+            else:
+                errors.append("Enter a balance for each loan.")
+            break
+    if _amount_missing("agi"):
+        errors.append("Enter your annual income. Use 0 if it is actually zero.")
+    return errors
+
+
+def _scenario_errors() -> list[str]:
+    errors = _entry_errors()
+    if errors:
+        return errors
+    return validate_scenario(_scenario_from_widgets())
 
 
 def _short_form(ctx: Ctx):
     """Four inputs, then the estimate and the $1.99 link on the same screen."""
     _ensure("loans", [{"id": 0}])
-    _prime("loan_balance_0", 0.0)
     _prime("loan_rate_0", 6.5)
     _prime("loan_type_0", "Direct Unsubsidized")
     _prime("loan_when_0", "Before July 1, 2026")
     _prime("loan_parent_0", False)
-    _prime("agi", 0.0)
     _prime("residence", "")
     _prime("family_size", 1)
-    st.number_input(
-        "Total federal loan balance",
-        min_value=0.0,
-        step=1000.0,
-        key="loan_balance_0",
-        persist_state="session",
-    )
+    _empty_amount("Total federal loan balance", "loan_balance_0", placeholder="e.g. 40000")
     st.number_input(
         "Average interest rate (%)",
         min_value=0.0,
         max_value=20.0,
         step=0.1,
         key="loan_rate_0",
-        help="Prefilled at 6.5%. Change it if your loans differ.",
+        help="Example value: 6.5%. Change it if your loans differ.",
         persist_state="session",
     )
-    st.number_input(
+    st.caption("Example rate: 6.5%. Change it if your loans differ.")
+    _empty_amount(
         "Annual income",
-        min_value=0.0,
-        step=1000.0,
-        key="agi",
+        "agi",
+        placeholder="e.g. 53000",
         help="Adjusted gross income, line 11 of Form 1040. A rough figure is enough.",
-        persist_state="session",
     )
     codes = [""] + [code for _name, code in STATE_CHOICES]
     st.selectbox(
@@ -818,14 +882,21 @@ def _short_form(ctx: Ctx):
     _snapshot_inputs()
     if st.button(CTA, type="primary"):
         _snapshot_inputs()
-        errors = validate_scenario(_scenario_from_widgets())
+        errors = _scenario_errors()
         if errors:
+            st.session_state.show_teaser = False
             for error in errors:
                 st.error(error)
         else:
             st.session_state.show_teaser = True
             st.rerun()
     if not st.session_state.get("show_teaser"):
+        return
+    errors = _scenario_errors()
+    if errors:
+        st.session_state.show_teaser = False
+        for error in errors:
+            st.error(error)
         return
     scenario = _scenario_from_widgets()
     errors = validate_scenario(scenario)
@@ -877,13 +948,12 @@ def _loan_editor():
     st.caption(PRIVACY_LINE)
     remove_at = None
     for index in range(len(st.session_state.loans)):
-        _prime(f"loan_balance_{index}", 0.0)
         _prime(f"loan_rate_{index}", 0.0)
         _prime(f"loan_type_{index}", "Direct Unsubsidized")
         _prime(f"loan_when_{index}", "Before July 1, 2026")
         _prime(f"loan_parent_{index}", False)
         st.markdown(f"**Loan {index + 1}**")
-        st.number_input("Balance", min_value=0.0, step=1000.0, key=f"loan_balance_{index}", persist_state="session")
+        _empty_amount("Balance", f"loan_balance_{index}", placeholder="e.g. 40000")
         st.number_input("Interest rate (%)", min_value=0.0, max_value=20.0, step=0.1, key=f"loan_rate_{index}", persist_state="session")
         st.selectbox("Loan type", LOAN_TYPES, key=f"loan_type_{index}", persist_state="session")
         st.selectbox(
@@ -903,7 +973,6 @@ def _loan_editor():
     if st.button("Add a loan"):
         index = len(st.session_state.loans)
         st.session_state.loans.append({"id": index})
-        st.session_state[f"loan_balance_{index}"] = 0.0
         st.session_state[f"loan_rate_{index}"] = 0.0
         st.session_state[f"loan_type_{index}"] = "Direct Unsubsidized"
         st.session_state[f"loan_when_{index}"] = "Before July 1, 2026"
@@ -955,16 +1024,13 @@ def _remove_loan(index: int):
 
 
 def _essentials():
-    for key in ("agi", "residence"):
-        _prime(key)
+    _prime("residence")
     st.markdown("### Income and state")
-    st.number_input(
+    _empty_amount(
         "Adjusted gross income",
-        min_value=0.0,
-        step=1000.0,
-        key="agi",
+        "agi",
+        placeholder="e.g. 53000",
         help="Line 11 of Form 1040. A rough figure is enough for this estimate.",
-        persist_state="session",
     )
     codes = [""] + [code for _name, code in STATE_CHOICES]
     st.selectbox(
@@ -1008,7 +1074,7 @@ def _wizard():
     _snapshot_inputs()
     if st.button(CTA, type="primary"):
         _snapshot_inputs()
-        errors = validate_scenario(_scenario_from_widgets())
+        errors = _scenario_errors()
         if errors:
             for error in errors:
                 st.error(error)
@@ -1378,7 +1444,6 @@ def _render_world(ctx: Ctx, audit, plans, scenario: ScenarioInput, unlocked: boo
 
 
 def _results(ctx: Ctx):
-    st.markdown(f"<p class='quiet-line'>{QUIET_LINE}</p>", unsafe_allow_html=True)
     if st.button("Edit inputs"):
         st.session_state.show_results = False
         st.session_state.pop("guest_purchase", None)
@@ -1589,14 +1654,17 @@ def run(ctx: Ctx):
     st.markdown(THEME_CSS, unsafe_allow_html=True)
     _init()
     _apply_demo(ctx)
-    _consume_nav()
+    options = _nav_items(ctx)
+    _consume_nav(options)
     requested = query_param(st.query_params, "page")
-    if requested in NAV_ITEMS:
+    if requested in options:
         st.session_state.nav = requested
         try:
             del st.query_params["page"]
         except Exception:
             pass
+    if st.session_state.get("nav") not in options:
+        st.session_state.nav = "Home"
     _restore(ctx)
     if st.session_state.pop("_reload_unlock", False):
         _load_unlock(ctx)
@@ -1622,7 +1690,7 @@ def run(ctx: Ctx):
         _method()
     elif page == "Ask a question":
         _ask(ctx)
-    elif page == "Sample posts":
+    elif page == SAMPLE_POSTS_PAGE and ctx.local_sandbox:
         _posts()
     elif page == "Disclaimer":
         _disclaimer_page()
